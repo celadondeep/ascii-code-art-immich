@@ -90,7 +90,7 @@
       width: min(86vw, 440px);
       text-align: center;
       pointer-events: none;
-      z-index: 8;
+      z-index: 10;
       padding: 15px 22px;
       border-radius: 22px;
       background: radial-gradient(ellipse at center, rgba(4, 7, 16, 0.60) 0%, rgba(4, 7, 16, 0.0) 78%);
@@ -725,7 +725,6 @@
       #wish-box, #guest-wish-box, .farewell-wish {
         width: min(94vw, 410px);
         padding: 8px 12px;
-        z-index: 10;
         background: radial-gradient(ellipse at center, #040710ed 10%, #040710a6 52%, transparent 76%);
         overflow-wrap: anywhere;
         text-wrap: balance;
@@ -853,6 +852,8 @@
     // =========================================================================
     const IGNITE_DELAY_SECONDS = 5.0;         // Pauzė (s) paspaudus „Įžiebti eglutę“ iki dainos ir eglės renderio pradžios
     const ROTATION_SECONDS = 18.0;            // 1 pilnas ramus eglės apsisukimas (s)
+    const SNOW_DRIFT_SECONDS = 22;           // Lėtesnis sniegas nekeičia eglutės sukimosi.
+    const BUBBLE_MOTION_RATE = 0.72;         // Skrydžio tempas nepriklauso nuo palinkėjimų eilės.
     const FALLBACK_SHOW_SECONDS = 120.0;      // Trukmė, jei dar neįdėtas MP3 (su MP3 automatiškai ima tikrą dainos ilgį!)
     const OUTRO_SECONDS = 16.5;               // Kiek sekundžių prieš dainos pabaigą prasideda atgalinis išnykimas
     const WISHES_START_SECONDS = 7.5;         // Kada pradeda atsirasti bendri dvikalbiai palinkėjimai
@@ -873,68 +874,68 @@
     // Šilti palinkėjimai artimiesiems ir draugams (galite laisvai keisti ar pridėti vardų!)
     const WISHES = [
       {
-        lt: "Linksmų šv. Kalėdų, brangūs artimieji ir draugai!",
-        en: "Merry Christmas to our dearest family and friends!"
+        lt: "Su Kalėdomis, mielieji!",
+        en: "Merry Christmas, dear family and friends!"
       },
       {
-        lt: "Tegul šios šventės atneša ramybės, šilumos ir tikro jaukumo.",
-        en: "May this holiday season bring peace, warmth, and quiet joy."
+        lt: "Linkiu, kad per šventes niekur nereikėtų skubėti.",
+        en: "I hope you get to slow down and enjoy the holidays."
       },
       {
-        lt: "Ačiū, kad esate šalia — net kai mus skiria atstumai.",
-        en: "Thank you for being in our lives, whether near or far."
+        lt: "Kaip gera jus turėti!",
+        en: "I’m so glad to have you in my life!"
       },
       {
-        lt: "Tegul jūsų namuose niekada netrūksta juoko ir šviesos.",
-        en: "May your home always be filled with laughter and warm light."
+        lt: "Tegul prie šventinio stalo netrūksta juoko.",
+        en: "May there be plenty of laughter around your Christmas table."
       },
       {
-        lt: "Kiekviena akimirka kartu — pati gražiausia dovana.",
-        en: "Every moment we share together is the greatest gift of all."
+        lt: "Man pati gražiausia dovana – laikas su jumis.",
+        en: "Time with you is the best gift I could ask for."
       },
       {
-        lt: "Švelnaus sniego už lango ir šiltų apkabinimų viduje.",
-        en: "Soft snow outside the window and warm embraces inside."
+        lt: "O kad ryte už lango viskas būtų balta!",
+        en: "Wouldn’t it be lovely to wake up to snow?"
       },
       {
-        lt: "Tegul išsipildo tyliausios jūsų širdies svajonės.",
-        en: "May your quietest heart's wishes come true."
+        lt: "Linkiu, kad išsipildytų tai, apie ką seniai svajojate.",
+        en: "I hope that dream you’ve had for so long comes true."
       },
       {
-        lt: "Stiprybės, sveikatos ir šviesių dienų visus ateinančius metus.",
-        en: "Wishing you health, strength, and bright days ahead."
+        lt: "Būkite sveiki ir saugokite vieni kitus.",
+        en: "Stay well and take good care of each other."
       },
       {
-        lt: "Tegul tikra draugystė šildo labiau už bet kokį žiemos židinį.",
-        en: "May true friendship warm you more than any winter hearth."
+        lt: "Apkabinu jus visus, kad ir kur šiemet švęstumėte!",
+        en: "Sending you a big hug wherever you are this Christmas!"
       },
       {
-        lt: "Vertinkime gražiausias akimirkas, kurias išsaugo atmintis ir nuotraukos.",
-        en: "Cherishing the sweetest memories we capture and share."
+        lt: "Vis nusišypsau, kai žiūriu į mūsų senas nuotraukas.",
+        en: "Our old photos always make me smile."
       },
       {
-        lt: "Tegul kiekvienas rytas prasideda su šypsena ir širdies ramybe.",
-        en: "May every morning begin with a gentle smile and calm."
+        lt: "Linkiu jaukių rytų, kai galima dar truputį pasnausti.",
+        en: "Here’s to cosy mornings when you can sleep in a little longer."
       },
       {
-        lt: "Daug gražių kelionių, susitikimų ir šiltų pokalbių prie arbatos.",
-        en: "Here's to new journeys, reunions, and warm talks over tea."
+        lt: "Pasiilgau mūsų ilgų pokalbių prie arbatos.",
+        en: "I miss our long chats over a cup of tea."
       },
       {
-        lt: "Tegul žvaigždžių šviesa lydi jus visus Naujuosius metus.",
-        en: "May starlight guide you gently through the whole New Year."
+        lt: "Tikiuosi, kitais metais matysimės dažniau.",
+        en: "I hope we’ll see more of each other next year."
       },
       {
-        lt: "Meilės, kuri palaiko, ir žmonių, kuriais visada galima pasikliauti.",
-        en: "Love that lifts you up, and people you can always count on."
+        lt: "Linkiu, kad visada būtų su kuo pasidžiaugti gera žinia.",
+        en: "May you always have someone to share good news with."
       },
       {
-        lt: "Nuoširdžiausi linkėjimai iš visos širdies — būkite laimingi!",
-        en: "Warmest wishes from the bottom of our hearts — be happy!"
+        lt: "Ačiū už viską, ką šiemet patyrėme kartu.",
+        en: "Thank you for all the memories we made together this year."
       }
     ];
     const FINAL_WISH = {
-      lt: "Su šv. Kalėdomis ir laimingų Naujųjų metų!",
+      lt: "Jaukių Kalėdų ir laimingų Naujųjų metų!",
       en: "Merry Christmas and a Happy New Year!"
     };
 
@@ -1132,8 +1133,11 @@
         left: parseFloat(padding.paddingLeft), right: parseFloat(padding.paddingRight),
         top: parseFloat(padding.paddingTop), bottom: parseFloat(padding.paddingBottom)
       };
-      // Keep the glyphs fine on phones without rendering a full device-pixel canvas.
-      const scale = compact ? Math.min(1.5, 1060 / vh, 1120 / vw) : Math.min(1, 1060 / vh);
+      // In landscape, align cells to whole CSS pixels and rasterize twice as finely.
+      // Keep the grid at 4 × 6 CSS pixels per character even on wider phones.
+      const scale = sideways ? 2
+        : compact ? Math.min(1.5, 1060 / vh, 1120 / vw)
+        : Math.min(1, 1060 / vh);
       W = Math.floor(vw * scale);
       H = Math.floor(vh * scale);
       canvas.width = W;
@@ -1141,8 +1145,8 @@
 
       // Phones use a denser grid so small branches still show individual characters.
       const targetRows = compact ? 130 : clamp(Math.round(H / 9.8), 96, 110);
-      cellH = Math.max(8, Math.floor(H / targetRows));
-      cellW = Math.max(5, Math.round(cellH / 1.65));
+      cellH = sideways ? 12 : Math.max(8, Math.floor(H / targetRows));
+      cellW = sideways ? 8 : Math.max(5, Math.round(cellH / 1.65));
       rows = Math.floor(H / cellH);
       cols = Math.floor(W / cellW);
       padX = Math.floor((W - cols * cellW) / 2);
@@ -1164,10 +1168,10 @@
       const portrait = compact && !sideways;
       horizonY = portrait ? -0.44 : -0.56;
       treeBot = horizonY + 0.07;
-      treeTop = portrait ? 0.41 : sideways ? 0.59 : 0.69;
+      treeTop = portrait ? 0.41 : 0.69;
       treeH = treeTop - treeBot;
       starY = treeTop + 0.055;
-      treeBaseR = compact ? Math.min(sideways ? 0.39 : 0.32, 0.46 * aspect)
+      treeBaseR = compact ? Math.min(sideways ? 0.44 : 0.32, 0.46 * aspect)
                           : Math.min(0.465, 0.74 * aspect);
       groundRow = Math.round((1 - horizonY) * 0.5 * (rows - 1));
 
@@ -1217,7 +1221,9 @@
       }
 
       garlands = [];
-      const ribbons = [[6.0, 0.0, 280], [5.0, Math.PI, 200]];
+      const ribbons = sideways
+        ? [[4, 0, 120], [3, Math.PI, 84]]
+        : [[6, 0, 280], [5, Math.PI, 200]];
       ribbons.forEach(([turns, phaseOff, count], ribIdx) => {
         for (let i = 0; i < count; i++) {
           const u = 0.025 + (i / Math.max(1, count - 1)) * 0.94;
@@ -1237,7 +1243,9 @@
       });
 
       ornaments = [];
-      const nOrn = 48;
+      // Leave space between the three-cell ornaments on a short landscape tree.
+      const branchRows = rows * treeH / 2;
+      const nOrn = sideways ? clamp(Math.round(branchRows * 0.62), 12, 36) : 48;
       for (let i = 0; i < nOrn; i++) {
         const uOrn = 0.06 + 0.82 * (1 - Math.sqrt(1 - (i + 0.5) / nOrn));
         const th = i * 2.3999632 + (rng() * 0.20 - 0.10);
@@ -1247,13 +1255,13 @@
           y: treeBot + uOrn * treeH,
           z: rad * Math.sin(th),
           u: (uOrn - 0.06) / 0.82,
-          big: uOrn < 0.72,
+          big: uOrn < (sideways ? 0.38 : 0.72),
           cidx: i % 6,
           phase: rng() * Math.PI * 2
         });
       }
 
-      const nSnow = Math.max(145, Math.floor(total * 0.014));
+      const nSnow = Math.max(120, Math.floor(total * 0.0115));
       snow = [];
       for (let i = 0; i < nSnow; i++) {
         const depth = 0.10 + rng() * 0.90;
@@ -1751,7 +1759,7 @@
 
     function getBubbleReturnSchedule(totalDur) {
       const count = Math.max(1, bubbleNodes.length);
-      const returnDur = 2.9;
+      const returnDur = 2.9 / BUBBLE_MOTION_RATE;
       const maxReturnWindow = Math.max(4.0, totalDur - BUBBLES_START_SECONDS - OUTRO_SECONDS - returnDur - 12.0);
       const returnStep = count > 1
         ? Math.min(BUBBLE_RETURN_STAGGER, maxReturnWindow / (count - 1))
@@ -2595,13 +2603,14 @@
 
       // Act 1: 3-layer snowflakes (monotonic worldT so snow NEVER stops or resets!)
       if (snowProg > 0.005) {
-        const snowTime = worldT / ROTATION_SECONDS;
+        const snowTime = worldT / SNOW_DRIFT_SECONDS;
+        const snowPhase = 2 * Math.PI * snowTime;
         for (let i = 0; i < snow.length; i++) {
           const f = snow[i];
           if (f.appear > snowProg) continue;
           const alpha = smoothstep(f.appear, f.appear + 0.18, snowProg) * snowFade;
           const sy = ((f.y0 + f.vy * snowTime) % rows + rows) % rows;
-          const sx = ((f.x0 + f.vx * snowTime + f.swayAmp * Math.sin(tau * f.swayFreq + f.phase)) % cols + cols) % cols;
+          const sx = ((f.x0 + f.vx * snowTime + f.swayAmp * Math.sin(snowPhase * f.swayFreq + f.phase)) % cols + cols) % cols;
           const r = clamp(Math.floor(sy), 0, rows - 1);
           const c = clamp(Math.floor(sx), 0, cols - 1);
           const idx = r * cols + c;
@@ -2677,8 +2686,8 @@
       bloomCtx.putImageData(bloomData, 0, 0);
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = BLOOM_ALPHA;
-      ctx.filter = "blur(9px)";
+      ctx.globalAlpha = sideways ? 0.24 : BLOOM_ALPHA;
+      ctx.filter = sideways ? "blur(6px)" : "blur(9px)";
       ctx.drawImage(bloomCanvas, padX, padY, cols * cellW, rows * cellH);
       ctx.restore();
     }
@@ -3108,7 +3117,7 @@
       const homeU = 0.10 + (((idx * 0.6180339887) + 0.11) % 1.0) * 0.72;
       const homeBranchFrac = 0.25 + ((idx % 4) * 0.17);
       // Varied individual cruise speeds (golden-ratio spread) so bubbles NEVER drift in synchronized waves!
-      const cruiseSpd = 8.5 + (((idx * 0.6180339887) + 0.27) % 1.0) * 9.0;
+      const cruiseSpd = (8.5 + (((idx * 0.6180339887) + 0.27) % 1.0) * 9.0) * BUBBLE_MOTION_RATE;
 
       const node = {
         el,
@@ -3238,6 +3247,7 @@
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       const cx = vw * 0.5;
+      const motionTime = t * BUBBLE_MOTION_RATE;
       const treePad = compact ? 2 : 28;
       const bubbleGap = compact ? 13 : 42;
       const personalSpace = compact ? 46 : 145;
@@ -3246,9 +3256,27 @@
       const activeWishRects = [];
       if (wishAvoidRect && (compact || lastPhase === "in" || lastPhase === "hold")) activeWishRects.push(wishAvoidRect);
       if (guestWishAvoidRect && (compact || guestLastPhase === "in" || guestLastPhase === "hold")) activeWishRects.push(guestWishAvoidRect);
+      // After rotation the captions move from top/bottom to left/right or back.
+      // Use their newly measured bounds before drawing the first rotated frame.
+      if (repositionAfterTurn) {
+        repositionAfterTurn = false;
+        for (const b of bubbleNodes) {
+          if (b.state !== "floating" && b.state !== "launching") continue;
+          const launching = b.state === "launching";
+          const x = launching ? b.launchTargetX : b.x;
+          let y = launching ? b.launchTargetY : b.y;
+          for (const rect of activeWishRects) {
+            if (x + b.r < rect.left || x - b.r > rect.right) continue;
+            if (rect.top < vh / 2) y = Math.max(y, rect.bottom + b.r + 16);
+            else y = Math.min(y, rect.top - b.r - 5);
+          }
+          if (launching) b.launchTargetY = y;
+          else b.y = y;
+        }
+      }
       const retSched = getBubbleReturnSchedule(totalDur);
       const count = retSched.count;
-      const launchDur = 5.4; // Slow, dreamy lift-off & ASCII -> glass bauble transformation!
+      const launchDur = 5.4 / BUBBLE_MOTION_RATE; // Slow, dreamy lift-off & ASCII -> glass bauble transformation!
       const returnDur = retSched.returnDur; // Brisker smooth return flight & glass -> ASCII symbol morph back onto tree!
       // Calm one-by-one return stagger: newest guest returns first, "Palinkėk" (i=0) returns LAST
       // right as the tree's reverse finale begins!
@@ -3568,12 +3596,12 @@
           : (b.side < 0 ? b.r + 16 : vw - b.r - 16);
 
         // Base calm upward + gentle horizontal drift direction
-        let steerX = Math.sin(t * 0.26 + b.phase) * 0.55 + clamp((ownLaneX - b.x) / 260, -0.5, 0.5);
+        let steerX = Math.sin(motionTime * 0.26 + b.phase) * 0.55 + clamp((ownLaneX - b.x) / 260, -0.5, 0.5);
         let steerY = -1.0;
         if (compact) {
           // Wander in two dimensions, free to cross the centre above or below the tree.
-          const angle = b.phase + t * (0.16 + 0.012 * (b.idx % 5));
-          steerX = Math.cos(angle) + 0.4 * Math.sin(t * 0.43 + b.phase);
+          const angle = b.phase + motionTime * (0.16 + 0.012 * (b.idx % 5));
+          steerX = Math.cos(angle) + 0.4 * Math.sin(motionTime * 0.43 + b.phase);
           steerY = Math.sin(angle) - 0.18;
           if (thw === 0) b.side = b.x < cx ? -1 : 1;
           steerY += 3 * clamp(1 - (b.y - b.r - topLimit) / edgeMargin, 0, 1);
@@ -3727,7 +3755,7 @@
           b.y = clamp(b.y, topLimit + radius, botLimit - radius);
         }
         const swayAmp = b.spec.isInvite ? 5.0 : 3.2;
-        const swayDeg = (Math.sin(t * 1.35 + b.phase) * swayAmp).toFixed(2);
+        const swayDeg = (Math.sin(motionTime * 1.35 + b.phase) * swayAmp).toFixed(2);
         b.el.style.setProperty("--glass", (b.glassMorph !== undefined ? b.glassMorph : 1).toFixed(3));
         b.el.style.setProperty("--ascii", (b.asciiMorph !== undefined ? b.asciiMorph : 0).toFixed(3));
         b.el.style.opacity = b.vis.toFixed(3);
@@ -3906,11 +3934,14 @@
     });
 
     let previousWidth = innerWidth, previousHeight = innerHeight;
+    let repositionAfterTurn = false;
     function resizeStage() {
       const sx = innerWidth / previousWidth, sy = innerHeight / previousHeight;
+      const wasSideways = sideways;
       previousWidth = innerWidth;
       previousHeight = innerHeight;
       rebuildGrid();
+      if (compact && wasSideways !== sideways) repositionAfterTurn = true;
       if (compact) clearFarewellWishes();
       if (lastWishKey) {
         prepareWishTrajectory(activeRoute, lastWishKey !== "FINAL", wishBox.classList.contains("with-gallery"));
