@@ -849,8 +849,8 @@
     const BUBBLES_START_SECONDS = 18.0;       // Kada pradeda vienas po kito atsirasti žmonių burbulai
     const BUBBLE_STAGGER_SECONDS = 3.2;       // Kas kiek sekundžių nuo eglės pakyla sekantis burbulas
     const BUBBLE_RETURN_STAGGER = 1.4;        // Kas kiek sekundžių pabaigoje po vieną grįžta ant eglės
-    const WISH_MIN_SECONDS = 7.0;             // Minimali bendro palinkėjimo trukmė (s)
-    const WISH_MAX_SECONDS = 11.5;            // Maksimali bendro palinkėjimo trukmė (s)
+    const WISH_MIN_SECONDS = 10.0;            // Orientacinė trumpiausio sveikinimo trukmė (s)
+    const WISH_MAX_SECONDS = 15.0;            // Likęs laikas paliekamas pauzei tarp sveikinimų.
     const GUEST_WISH_MIN_SECONDS = 8.0;       // Ramus laikas žmogaus palinkėjimui perskaityti (s)
     const GUEST_WISH_MAX_SECONDS = 14.0;       // Maksimali ilgo žmogaus palinkėjimo trukmė (s)
     const COOKIE_MAX_AGE_SEC = 60 * 60 * 12;  // 12 val. (0 = rodyti kiekvieną kartą)
@@ -870,12 +870,20 @@
         en: "I hope you get to slow down and enjoy the holidays."
       },
       {
+        lt: "Tegul namai pakvimpa vaikystės Kalėdomis.",
+        en: "May your home be filled with the scents of Christmases past."
+      },
+      {
         lt: "Šiltų susitikimų ir nuoširdžių pokalbių!",
         en: "Wishing you warm reunions and heartfelt conversations!"
       },
       {
         lt: "Tegul prie šventinio stalo netrūksta juoko.",
         en: "May there be plenty of laughter around your Christmas table."
+      },
+      {
+        lt: "Linkiu per šventes išgirsti balsą, kurio pasiilgote.",
+        en: "I hope you hear the voice of someone you’ve missed this Christmas."
       },
       {
         lt: "Jaukumo namuose ir ramybės širdyje.",
@@ -886,8 +894,16 @@
         en: "I hope Christmas brings you a lovely surprise!"
       },
       {
+        lt: "Kad ir kur švęstumėte, jauskitės kaip namie.",
+        en: "Wherever you spend Christmas, I hope you feel at home."
+      },
+      {
         lt: "Linkiu, kad išsipildytų tai, apie ką seniai svajojate.",
         en: "I hope that dream you’ve had for so long comes true."
+      },
+      {
+        lt: "Linkiu laiko sau ir tam, ką mėgstate.",
+        en: "I hope you find time for yourself and the things you love."
       },
       {
         lt: "Būkite sveiki ir saugokite vieni kitus.",
@@ -896,6 +912,10 @@
       {
         lt: "Daug progų šypsotis ir pasibaigus šventėms!",
         en: "Wishing you plenty of reasons to smile long after the holidays!"
+      },
+      {
+        lt: "Drąsos kitąmet išbandyti ką nors naujo!",
+        en: "May the new year bring you the courage to try something new!"
       },
       {
         lt: "Linkiu, kad ateinančiais metais būtų daugiau gyvenimo ir mažiau skubėjimo.",
@@ -1296,7 +1316,6 @@
     let lastRouteIdx = -1;
     let lastPhase = "";
     let wishSlotIndex = -1;
-    let wishSlotStartT = 0.0;
     let wishSlotDur = WISH_MIN_SECONDS;
     // Cached GPU trajectory & dimensions for zero-reflow sub-pixel smooth wish gliding
     let cachedWishW = 360;
@@ -1748,11 +1767,6 @@
       }
     }
 
-    function pickBuiltInWish(slot) {
-      const w = WISHES[((slot % WISHES.length) + WISHES.length) % WISHES.length];
-      return { lt: w.lt, en: w.en, photo: "", ownerId: "" };
-    }
-
     function getBubbleReturnSchedule(totalDur) {
       const count = Math.max(1, bubbleNodes.length);
       const returnDur = 2.9 / BUBBLE_MOTION_RATE;
@@ -2123,7 +2137,6 @@
       if (waitingForClick || simT < WISHES_START_SECONDS) {
         wishAvoidRect = null;
         wishSlotIndex = -1;
-        wishSlotStartT = 0.0;
         hideFinaleGallery();
         if (lastPhase !== "hidden") {
           lastPhase = "hidden";
@@ -2165,18 +2178,27 @@
         return;
       }
 
-      // Dynamic duration per built-in holiday wish based on its text length
-      if (wishSlotIndex < 0 || simT < wishSlotStartT || (simT - wishSlotStartT) >= wishSlotDur) {
-        wishSlotIndex = wishSlotIndex < 0 ? 0 : (wishSlotIndex + 1);
-        wishSlotStartT = simT;
-        const wish = pickBuiltInWish(wishSlotIndex);
-        wishSlotDur = computeWishDuration(wish, WISH_MIN_SECONDS, WISH_MAX_SECONDS);
-        const fx = FX_LIST[wishSlotIndex % FX_LIST.length];
-        const route = pickBestClearRoute(wishSlotIndex);
-        setupNewWish(`W${wishSlotIndex}`, wish, fx, route, false, false);
+      // Spread one pass across the song. For shorter tracks sample the list
+      // evenly, keeping the opening and closing wishes in their original order.
+      const available = totalDur - OUTRO_SECONDS - WISHES_START_SECONDS;
+      const count = clamp(Math.round(available / WISH_MIN_SECONDS), 1, WISHES.length);
+      const interval = available / count;
+      const elapsed = simT - WISHES_START_SECONDS;
+      const slot = Math.min(count - 1, Math.floor(elapsed / interval));
+      const index = count === 1 ? 0 : Math.round(slot * (WISHES.length - 1) / (count - 1));
+      if (index !== wishSlotIndex) {
+        wishSlotIndex = index;
+        const wish = WISHES[index];
+        wishSlotDur = Math.min(interval, computeWishDuration(wish, WISH_MIN_SECONDS, WISH_MAX_SECONDS));
+        const fx = FX_LIST[slot % FX_LIST.length];
+        setupNewWish(`W${index}`, wish, fx, pickBestClearRoute(slot), false, false);
       }
 
-      const localT = simT - wishSlotStartT;
+      const localT = elapsed - slot * interval;
+      if (localT >= wishSlotDur && lastPhase === "out") {
+        wishAvoidRect = null;
+        return;
+      }
       const fadeDur = Math.max(1.85, Math.min(2.0, wishSlotDur * 0.28));
       const outStart = wishSlotDur - fadeDur;
       let phase = "hold";
