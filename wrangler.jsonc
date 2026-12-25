@@ -1,0 +1,41 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kaledos",
+  "main": "cloudflare-worker/src/worker.js",
+  "compatibility_date": "2026-12-25",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "assets": {
+    "directory": "./web-splash",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "run_worker_first": [
+      "/xmas-api/*",
+      "/last-christmas.mp3",
+      "/xmas-splash/last-christmas.mp3"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "kaledos-wishes",
+      "database_id": "2c4ea810-5362-412b-900c-51d599a2449a"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "MEDIA",
+      "id": "1f5635a5a0044bec86488ab63d1f473b"
+    }
+  ],
+  "routes": [
+    {
+      "pattern": "kaledos.pcblit.lt",
+      "custom_domain": true
+    }
+  ]
+}

@@ -4,5 +4,7 @@ __pycache__/
 *.mp3
 *.mp4
 web-splash/data/
+cloudflare-worker/public/
 .DS_Store
 Thumbs.db
+

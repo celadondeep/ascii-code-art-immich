@@ -1,0 +1,9 @@
+*.py
+*.pyc
+*.conf
+*.yml
+*.yaml
+*.md
+*.mp3
+__pycache__
+data

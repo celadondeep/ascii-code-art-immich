@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Linksmų Kalėdų · Immich</title>
+  <title>Linksmų Kalėdų! ✦</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -56,31 +56,6 @@
     @keyframes pulseGlow {
       0%, 100% { transform: scale(1); box-shadow: 0 0 22px rgba(255, 192, 78, 0.24); }
       50% { transform: scale(1.03); box-shadow: 0 0 38px rgba(255, 206, 98, 0.48); }
-    }
-
-    /* Whisper-quiet single entry link to Immich (brightens only on hover) */
-    #btn-enter {
-      position: fixed;
-      right: max(18px, env(safe-area-inset-right));
-      bottom: max(16px, env(safe-area-inset-bottom));
-      z-index: 10;
-      appearance: none;
-      border: none;
-      background: transparent;
-      color: rgba(235, 242, 255, 0.34);
-      font-family: Georgia, serif;
-      font-size: 13px;
-      letter-spacing: 0.06em;
-      padding: 6px 10px;
-      cursor: pointer;
-      transition: color 0.3s ease, text-shadow 0.3s ease;
-    }
-    #btn-enter:hover, #btn-enter.ready {
-      color: rgba(255, 240, 200, 0.72);
-    }
-    #btn-enter:hover {
-      color: #fff4d4;
-      text-shadow: 0 0 14px rgba(255, 206, 102, 0.65);
     }
 
     /* Modal button style */
@@ -794,8 +769,6 @@
     <div class="start-pill">✦ Įžiebti eglutę</div>
   </div>
 
-  <button id="btn-enter" title="Įeiti į Immich">Immich →</button>
-
   <audio id="bgm" preload="auto"></audio>
 
   <script>
@@ -893,10 +866,10 @@
     };
 
     const audioEl = document.getElementById("bgm");
-    const isProxiedRoot = window.location.protocol.startsWith("http") && !window.location.pathname.includes("index.html");
-    const audioCandidates = isProxiedRoot
-      ? ["/xmas-splash/last-christmas.mp3", "./last-christmas.mp3"]
-      : ["./last-christmas.mp3", "/xmas-splash/last-christmas.mp3"];
+    const isHttpOrigin = window.location.protocol.startsWith("http");
+    const audioCandidates = isHttpOrigin
+      ? ["/last-christmas.mp3", "/xmas-splash/last-christmas.mp3", "./last-christmas.mp3"]
+      : ["./last-christmas.mp3", "/last-christmas.mp3", "/xmas-splash/last-christmas.mp3"];
     let audioCandidateIdx = 0;
     let mp3Available = false;
     audioEl.volume = 0.72;
@@ -2608,20 +2581,12 @@
       ctx.filter = "blur(9px)";
       ctx.drawImage(bloomCanvas, padX, padY, cols * cellW, rows * cellH);
       ctx.restore();
-
-      if (!idleMode && starProg > 0.85) {
-        enterBtn.classList.add("ready");
-      }
-      if (!idleMode && AUTO_ENTER_AFTER_SHOW && songT >= totalDur) {
-        enterImmich();
-      }
     }
 
     // =========================================================================
-    // Playback, Audio Sync & Immich Entry
+    // Playback & Audio Sync
     // =========================================================================
     const overlay = document.getElementById("start-overlay");
-    const enterBtn = document.getElementById("btn-enter");
 
     let waitingForClick = true;
     let delayActive = false;
@@ -2641,7 +2606,6 @@
     audioEl.addEventListener("ended", () => {
       showEnded = true;
       stopFallbackSynth();
-      if (AUTO_ENTER_AFTER_SHOW) enterImmich();
     });
 
     function beginSongAndTree() {
@@ -2705,25 +2669,7 @@
       }
     }
 
-    function enterImmich() {
-      stopFallbackSynth();
-      if (COOKIE_MAX_AGE_SEC > 0) {
-        document.cookie = `xmas_seen=1; path=/; max-age=${COOKIE_MAX_AGE_SEC}; SameSite=Lax`;
-      } else {
-        document.cookie = "xmas_seen=1; path=/; SameSite=Lax";
-      }
-      if (isProxiedRoot) {
-        window.location.replace("/");
-      } else {
-        window.location.reload();
-      }
-    }
-
     overlay.addEventListener("click", igniteShow);
-    enterBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      enterImmich();
-    });
 
     // =========================================================================
     // Interactive Floating Glass Wish Bubbles (Shared API + localStorage fallback)
@@ -2744,8 +2690,8 @@
       { key: "turquoise", fill: "rgba(46,218,236,0.24)",  edge: "rgba(18,158,182,0.48)",  rim: "rgba(162,246,255,0.78)", glow: "rgba(52,222,242,0.45)"  },
       { key: "silver",    fill: "rgba(186,208,242,0.24)", edge: "rgba(124,152,198,0.48)", rim: "rgba(232,242,255,0.82)", glow: "rgba(182,208,248,0.44)" }
     ];
-    const STORAGE_KEY = "immich_xmas_guest_bubbles_v1";
-    const MY_EDITS_KEY = "immich_xmas_my_edits_v1";
+    const STORAGE_KEY = "kaledos_xmas_guest_bubbles_v2";
+    const MY_EDITS_KEY = "kaledos_xmas_my_edits_v2";
     const INVITE_BUBBLE_SIZE = 94;
     const MIN_BUBBLE_SIZE = 54;
     const MAX_BUBBLE_SIZE = Math.round(INVITE_BUBBLE_SIZE * 1.20); // +20% bigger than Palinkėk (113px)
@@ -3651,6 +3597,13 @@
     }
 
     function loadLocalWishes() {
+      // On HTTP/HTTPS, the shared server API (/xmas-api/wishes) is the single source of truth
+      // so resetting the server DB starts completely clean for every visitor!
+      if (isHttpOrigin) {
+        guestWishes = [];
+        rebuildBubbleNodes();
+        return;
+      }
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) mergeGuestWishes(JSON.parse(raw));
@@ -3661,19 +3614,19 @@
     }
 
     function saveLocalWishes() {
+      if (isHttpOrigin) return;
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(guestWishes));
       } catch (_) {}
     }
 
     function fetchServerWishes() {
-      if (!window.location.protocol.startsWith("http")) return;
+      if (!isHttpOrigin) return;
       fetch(WISHES_API_URL, { headers: { Accept: "application/json" } })
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
           if (data && Array.isArray(data.wishes)) {
-            mergeGuestWishes([...guestWishes, ...data.wishes]);
-            saveLocalWishes();
+            mergeGuestWishes(data.wishes);
           }
         })
         .catch(() => {});
@@ -3787,8 +3740,6 @@
         currentTheme = "frost";
       } else if (e.key === "3") {
         currentTheme = "hearth";
-      } else if (e.key === "Escape") {
-        enterImmich();
       }
     });
 
