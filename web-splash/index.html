@@ -3191,6 +3191,25 @@
       });
     }
 
+    // Slow only the velocity perpendicular to the edge. The stopping distance
+    // v² / (2a) lets even a grazing approach reach the rim without a visible gap.
+    function glideVelocity(pos, velocity, target, min, max, speed, contact, t, dt) {
+      // Ease back into the open space, then return control to the natural drift.
+      if (dt <= 0) return velocity;
+      if (contact && t - contact.time < 2.4) {
+        const weight = 1 - smoothstep(0.7, 2.4, t - contact.time);
+        const inward = Math.max(Math.abs(target) * 0.65, speed * 0.35);
+        target += contact.direction * weight * Math.max(0, inward - target * contact.direction);
+      }
+      const v = velocity + (target - velocity) * (1 - Math.exp(-2.4 * dt));
+      const gap = Math.max(0, v < 0 ? pos - min : max - pos);
+      const braking = speed / 0.85;
+      const timeToEdge = Math.sqrt(2 * gap / braking);
+      // Average speed over this frame keeps the easing consistent at low frame rates.
+      const limit = timeToEdge <= dt ? gap / dt : braking * (timeToEdge - dt / 2);
+      return clamp(v, -limit, limit);
+    }
+
     function updateBubbles(t, dt, totalDur, isWaiting) {
       const rem = totalDur - t;
       const showLayer = !isWaiting && t >= BUBBLES_START_SECONDS && rem > 11.5;
@@ -3219,8 +3238,9 @@
       const treePad = compact ? 2 : 28;
       const bubbleGap = compact ? 13 : 42;
       const personalSpace = compact ? 46 : 145;
-      const topLimit = safe.top + 19;
-      const botLimit = vh - safe.bottom - 5;
+      const ringHeight = 14; // Mobile hanging ring above the glass rim.
+      const topLimit = compact ? ringHeight : safe.top + 19;
+      const botLimit = compact ? vh : vh - safe.bottom - 5;
       const activeWishRects = [];
       if (wishAvoidRect && (compact || lastPhase === "in" || lastPhase === "hold")) activeWishRects.push(wishAvoidRect);
       if (guestWishAvoidRect && (compact || guestLastPhase === "in" || guestLastPhase === "hold")) activeWishRects.push(guestWishAvoidRect);
@@ -3439,6 +3459,7 @@
             continue;
           } else {
             b.state = "floating";
+            b.edgeX = b.edgeY = null;
             const spd = b.cruiseSpeed || 18;
             b.vx = b.side * (spd * 0.35);
             b.vy = -spd * 0.93;
@@ -3460,8 +3481,10 @@
           const sx = b.retStartX !== null ? b.retStartX : b.x;
           const sy = b.retStartY !== null ? b.retStartY : b.y;
           // Graceful slow return arc back onto its pine branch!
-          const ctrlX = (sx + perch.x) * 0.5 + b.side * 42;
-          const ctrlY = Math.min(sy, perch.y) - 62;
+          const arcX = (sx + perch.x) * 0.5 + b.side * 42;
+          const arcY = Math.min(sy, perch.y) - 62;
+          const ctrlX = compact ? clamp(arcX, b.r, vw - b.r) : arcX;
+          const ctrlY = compact ? Math.max(topLimit + b.r, arcY) : arcY;
           const omt = 1.0 - e;
           b.x = omt * omt * sx + 2 * omt * e * ctrlX + e * e * perch.x;
           b.y = omt * omt * sy + 2 * omt * e * ctrlY + e * e * perch.y;
@@ -3534,12 +3557,9 @@
         b.y = spawnY;
       }
 
-      // 2. Smooth constant-speed steering (ZERO sudden jumps, ZERO teleports!)
-      //    When approaching another bubble, the tree, active wish text, or screen edges,
-      //    each ornament smoothly turns and glides in the clear direction at its SAME calm speed!
+      // 2. Steer around the tree, other ornaments and active greetings.
       const treeAvoidMargin = compact ? 16 : 48;
       const wishAvoidMargin = compact ? 12 : 46;
-      const edgeMargin = compact ? 16 : 32;
 
       for (let i = 0; i < floatingNodes.length; i++) {
         const b = floatingNodes[i];
@@ -3572,8 +3592,6 @@
           steerX = Math.cos(angle) + 0.4 * Math.sin(motionTime * 0.43 + b.phase);
           steerY = Math.sin(angle) - 0.18;
           if (thw === 0) b.side = b.x < cx ? -1 : 1;
-          steerY += 3 * clamp(1 - (b.y - b.r - topLimit) / edgeMargin, 0, 1);
-          steerY -= 3 * clamp(1 - (botLimit - b.y - b.r) / edgeMargin, 0, 1);
         }
 
         // 2a. Smooth avoidance steering away from other floating ornaments
@@ -3644,13 +3662,16 @@
           }
         }
 
-        // 2d. Soft steering away from left/right viewport edges (no harsh wall clamp snap)
-        const leftWall = safe.left + b.r + (compact ? 5 : 12);
-        const rightWall = vw - safe.right - b.r - (compact ? 5 : 12);
-        if (b.x < leftWall + edgeMargin) {
-          steerX += (1.0 - clamp((b.x - leftWall) / edgeMargin, 0, 1)) * 3.8;
-        } else if (b.x > rightWall - edgeMargin) {
-          steerX -= (1.0 - clamp((rightWall - b.x) / edgeMargin, 0, 1)) * 3.8;
+        // Desktop ornaments keep their inset lanes and wrap vertically.
+        if (!compact) {
+          const leftWall = safe.left + b.r + 12;
+          const rightWall = vw - safe.right - b.r - 12;
+          const edgeMargin = 32;
+          if (b.x < leftWall + edgeMargin) {
+            steerX += (1.0 - clamp((b.x - leftWall) / edgeMargin, 0, 1)) * 3.8;
+          } else if (b.x > rightWall - edgeMargin) {
+            steerX -= (1.0 - clamp((rightWall - b.x) / edgeMargin, 0, 1)) * 3.8;
+          }
         }
 
         // Normalize desired direction and smoothly turn velocity while matching calm/edge speed!
@@ -3658,12 +3679,20 @@
         const desiredVx = (steerX / sLen) * effectiveSpeed;
         const desiredVy = (steerY / sLen) * effectiveSpeed;
 
+        if (compact) {
+          b.vx = glideVelocity(b.x, b.vx, desiredVx, b.r, vw - b.r, effectiveSpeed, b.edgeX, t, dt);
+          b.vy = glideVelocity(b.y, b.vy, desiredVy, topLimit + b.r, botLimit - b.r, effectiveSpeed, b.edgeY, t, dt);
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          continue;
+        }
+
         const turnRate = Math.min(1, dt * 2.4);
         b.vx += (desiredVx - b.vx) * turnRate;
         b.vy += (desiredVy - b.vy) * turnRate;
 
         const curSpd = Math.hypot(b.vx, b.vy);
-        if (!compact && curSpd > 0.001) {
+        if (curSpd > 0.001) {
           b.vx = (b.vx / curSpd) * effectiveSpeed;
           b.vy = (b.vy / curSpd) * effectiveSpeed;
         }
@@ -3674,7 +3703,6 @@
         // Gentle hard safety net only at extreme viewport borders
         b.x = clamp(b.x, b.r + 6, vw - b.r - 6);
 
-        if (compact) continue;
         if (b.y < -b.r - 4) {
           pickOpenRespawn(b);
           const baseSpd = b.cruiseSpeed || 12;
@@ -3704,11 +3732,30 @@
             const ringGap = 4 + 8 * Math.abs(dy) / (distance || 1);
             const overlap = a.r * a.scale + b.r * b.scale + ringGap - distance;
             if (overlap <= 0) continue;
-            const push = ease * overlap / (moveA && moveB ? 2 : 1);
+            const push = ease * overlap;
             const px = distance ? push * dx / distance : push;
             const py = distance ? push * dy / distance : 0;
-            if (moveA) { a.x += px; a.y += py; }
-            if (moveB) { b.x -= px; b.y -= py; }
+            // Shift the neighbour with room to move instead of pinning one to a rim.
+            if (moveA && moveB) {
+              const roomA = Math.min(px < 0 ? a.x : vw - a.x, py < 0 ? a.y - ringHeight : vh - a.y) - a.r;
+              const roomB = Math.min(px < 0 ? vw - b.x : b.x, py < 0 ? vh - b.y : b.y - ringHeight) - b.r;
+              const share = 0.5 + 0.5 * (smoothstep(0, 10, roomA) - smoothstep(0, 10, roomB));
+              a.x += px * share;
+              a.y += py * share;
+              b.x -= px * (1 - share);
+              b.y -= py * (1 - share);
+            } else {
+              // A launch or return follows a fixed arc. Let its neighbour slide
+              // along the rim rather than pushing it repeatedly into the edge.
+              const free = moveA ? a : b;
+              const sign = moveA ? 1 : -1;
+              const roomX = (px * sign < 0 ? free.x : vw - free.x) - free.r;
+              const roomY = (py * sign < 0 ? free.y - ringHeight : vh - free.y) - free.r;
+              const fx = smoothstep(0, 10, roomX);
+              const fy = smoothstep(0, 10, roomY);
+              free.x += sign * px * fx * (2 - fy);
+              free.y += sign * py * fy * (2 - fx);
+            }
           }
         }
       }
@@ -3719,8 +3766,20 @@
         const sc = b.scale !== undefined ? b.scale : 1.0;
         if (compact) {
           const radius = b.r * sc;
-          b.x = clamp(b.x, safe.left + radius + 5, vw - safe.right - radius - 5);
-          b.y = clamp(b.y, topLimit + radius, botLimit - radius);
+          // Check after separation so a neighbour can also nudge a bubble into contact.
+          const top = (b.r + ringHeight) * sc;
+          if (b.state === "floating" && !b.hovered) {
+            if ((b.x <= radius && b.vx <= 0) || (b.x >= vw - radius && b.vx >= 0)) {
+              b.edgeX = { time: t, direction: b.x <= radius ? 1 : -1 };
+              b.vx = 0;
+            }
+            if ((b.y <= top && b.vy <= 0) || (b.y >= vh - radius && b.vy >= 0)) {
+              b.edgeY = { time: t, direction: b.y <= top ? 1 : -1 };
+              b.vy = 0;
+            }
+          }
+          b.x = clamp(b.x, radius, vw - radius);
+          b.y = clamp(b.y, top, vh - radius);
         }
         const swayAmp = b.spec.isInvite ? 5.0 : 3.2;
         const swayDeg = (Math.sin(motionTime * 1.35 + b.phase) * swayAmp).toFixed(2);
@@ -3920,6 +3979,7 @@
         b.r = b.size / 2;
         b.x *= sx;
         b.y *= sy;
+        if (wasSideways !== sideways) b.edgeX = b.edgeY = null;
         b.launchTargetX *= sx;
         b.launchTargetY *= sy;
         if (b.retStartX !== null) {
