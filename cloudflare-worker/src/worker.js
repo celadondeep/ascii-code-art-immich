@@ -306,7 +306,7 @@ export default {
       return new Response(assetRes.body, { status: assetRes.status, headers });
     }
 
-    if (url.pathname === "/" || url.pathname === "/index.html") {
+    if (url.pathname === "/" || url.pathname === "/index.html" || url.pathname === "/su-sventem" || url.pathname === "/su-sventem/") {
       const ua = request.headers.get("User-Agent") || "";
       if (PREVIEW_BOT_RE.test(ua)) {
         const html = buildPreviewHtml(url.href);
@@ -318,12 +318,21 @@ export default {
           },
         });
       }
-      const assetRes = await env.ASSETS.fetch(request);
+      const assetReq = new Request(new URL("/index.html", url.origin), request);
+      const assetRes = await env.ASSETS.fetch(assetReq);
       if (!assetRes.ok) return assetRes;
+      let html = await assetRes.text();
+      if (url.pathname !== "/" || url.search) {
+        const safeUrl = escapeHtmlAttr(url.href);
+        html = html
+          .replace('<link rel="canonical" href="https://kaledos.pcblit.lt/" />', `<link rel="canonical" href="${safeUrl}" />`)
+          .replace('<meta property="og:url" content="https://kaledos.pcblit.lt/" />', `<meta property="og:url" content="${safeUrl}" />`);
+      }
       const headers = new Headers(assetRes.headers);
+      headers.delete("Content-Length");
       headers.set("Content-Type", "text/html; charset=utf-8");
       headers.set("Cache-Control", "no-cache");
-      return new Response(assetRes.body, { status: assetRes.status, headers });
+      return new Response(request.method === "HEAD" ? null : html, { status: assetRes.status, headers });
     }
 
     return env.ASSETS.fetch(request);
