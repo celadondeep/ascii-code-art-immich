@@ -714,6 +714,79 @@
       color: rgba(210, 228, 255, 0.85);
       text-align: right;
     }
+
+    /* Compact stage, including phones turned sideways. */
+    @media (max-width: 640px), (max-width: 960px) and (max-height: 520px) {
+      body { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+      #bubble-layer {
+        padding: env(safe-area-inset-top) env(safe-area-inset-right)
+                 env(safe-area-inset-bottom) env(safe-area-inset-left);
+      }
+      #wish-box, #guest-wish-box, .farewell-wish {
+        width: min(94vw, 410px);
+        padding: 8px 12px;
+        z-index: 10;
+        background: radial-gradient(ellipse at center, #040710ed 10%, #040710a6 52%, transparent 76%);
+        overflow-wrap: anywhere;
+        text-wrap: balance;
+      }
+      #farewell-layer { z-index: 10; }
+      .wish-lt, .farewell-wish .wish-lt {
+        font-size: clamp(14px, 4.1vmin, 18px);
+        line-height: 1.24;
+      }
+      .wish-en, .farewell-wish .wish-en {
+        font-size: clamp(12px, 3.35vmin, 14px);
+        line-height: 1.25;
+      }
+      .wish-sep { margin: 3px auto; font-size: 9px; }
+      .wish-sig { margin-top: 6px; font-size: 14px; }
+      #finale-wishes { bottom: max(8px, env(safe-area-inset-bottom)); }
+      .finale-grid { gap: 10px; }
+      .finale-card { padding: 12px; }
+      .wish-bubble { touch-action: manipulation; }
+      .bubble-glass-layer { padding: 5px; }
+      .bubble-glass-layer::before, .wish-bubble.invite .bubble-glass-layer::before {
+        width: 26%; height: 6px; top: -6px;
+      }
+      .bubble-glass-layer::after, .wish-bubble.invite .bubble-glass-layer::after {
+        width: 8px; height: 8px; top: -15px; border-width: 1.5px;
+      }
+      .bubble-icon, .wish-bubble.invite .bubble-icon { top: 8%; font-size: 9px; }
+      .bubble-name { max-width: 100%; line-height: 1.08; }
+      .bubble-name.allow-wrap {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 4;
+        overflow: hidden;
+      }
+      .finale-author { overflow-wrap: anywhere; }
+      .ornament-band { font-size: 7px; }
+      #bubble-modal-backdrop {
+        padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+                 max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      }
+      .glass-card { max-height: 100%; overflow-y: auto; padding: 18px 16px; }
+      .card-title { font-size: 17px; padding-right: 36px; }
+      .card-subtitle { margin: 8px 0 14px; line-height: 1.35; }
+      .card-close { top: 6px; right: 6px; width: 44px; height: 44px; }
+      .card-actions { flex-wrap: wrap-reverse; gap: 6px; }
+      .card-actions .btn { flex: auto; min-height: 44px; padding: 8px; font-size: 12px; }
+      .field-input, .field-textarea { margin-bottom: 10px; }
+      .tt-author { overflow-wrap: anywhere; }
+      #bubble-tooltip { max-width: min(80vw, 310px, calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 28px)); }
+    }
+    @media (orientation: landscape) and (max-width: 960px) and (max-height: 520px) {
+      #wish-box:not(.is-final), #guest-wish-box, .farewell-wish {
+        width: min(37vw, calc(45vw - max(env(safe-area-inset-left), env(safe-area-inset-right))));
+      }
+      .glass-card { padding: 12px 16px; }
+      .card-subtitle { margin-bottom: 8px; }
+      .field-textarea { min-height: 64px; }
+      .field-input, .field-textarea { padding-block: 7px; margin-bottom: 6px; }
+      .wish-lt, .farewell-wish .wish-lt { font-size: 14px; }
+      .wish-en, .farewell-wish .wish-en { font-size: 12px; }
+    }
   </style>
 </head>
 <body>
@@ -961,43 +1034,18 @@
       HASH: 13, PCT: 14, AT: 15
     };
 
-    const THEMES = {
-      classic: {
-        skyTop: [8, 12, 26], skyMid: [16, 26, 52], skyHor: [36, 48, 82],
-        aurA: [22, 108, 112], aurB: [56, 72, 148],
-        folDeep: [12, 46, 34], folMid: [26, 118, 72], folBri: [68, 186, 114], folFrs: [168, 224, 198],
-        garCore: [255, 246, 206], garHalo: [255, 178, 62],
-        starCore: [255, 252, 232], starHalo: [255, 196, 76],
-        ornaments: [[255, 42, 68], [255, 214, 48], [58, 204, 255], [255, 68, 196], [255, 136, 36], [255, 250, 255]],
-        snowFar: [156, 184, 226], snowNear: [245, 250, 255],
-        groundDark: [22, 34, 60], groundSnow: [122, 152, 198],
-        trunkDark: [58, 36, 22], trunkLit: [124, 78, 44]
-      },
-      frost: {
-        skyTop: [6, 11, 28], skyMid: [14, 30, 66], skyHor: [34, 62, 112],
-        aurA: [36, 144, 176], aurB: [96, 82, 188],
-        folDeep: [14, 42, 68], folMid: [36, 108, 152], folBri: [108, 192, 228], folFrs: [222, 246, 255],
-        garCore: [248, 253, 255], garHalo: [116, 206, 255],
-        starCore: [250, 254, 255], starHalo: [146, 218, 255],
-        ornaments: [[114, 218, 255], [246, 250, 255], [196, 162, 255], [255, 222, 148]],
-        snowFar: [160, 196, 238], snowNear: [246, 252, 255],
-        groundDark: [20, 38, 72], groundSnow: [146, 186, 232],
-        trunkDark: [46, 42, 58], trunkLit: [96, 88, 114]
-      },
-      hearth: {
-        skyTop: [14, 8, 18], skyMid: [34, 18, 36], skyHor: [74, 38, 48],
-        aurA: [136, 52, 66], aurB: [98, 56, 110],
-        folDeep: [22, 48, 28], folMid: [48, 118, 58], folBri: [116, 178, 84], folFrs: [238, 198, 134],
-        garCore: [255, 246, 204], garHalo: [255, 138, 46],
-        starCore: [255, 250, 224], starHalo: [255, 176, 62],
-        ornaments: [[255, 68, 72], [255, 198, 68], [255, 128, 54], [255, 238, 196]],
-        snowFar: [204, 172, 182], snowNear: [255, 244, 236],
-        groundDark: [42, 26, 38], groundSnow: [164, 134, 148],
-        trunkDark: [68, 38, 22], trunkLit: [142, 84, 44]
-      }
+    const PALETTE = {
+      skyTop: [8, 12, 26], skyMid: [16, 26, 52], skyHor: [36, 48, 82],
+      aurA: [22, 108, 112], aurB: [56, 72, 148],
+      folDeep: [12, 46, 34], folMid: [26, 118, 72], folBri: [68, 186, 114], folFrs: [238, 198, 134],
+      garCore: [255, 246, 206], garHalo: [255, 178, 62],
+      starCore: [255, 252, 232], starHalo: [255, 196, 76],
+      ornaments: [[255, 42, 68], [255, 214, 48], [58, 204, 255], [255, 68, 196], [255, 136, 36], [255, 250, 255]],
+      snowFar: [156, 184, 226], snowNear: [245, 250, 255],
+      groundDark: [22, 34, 60], groundSnow: [122, 152, 198],
+      trunkDark: [58, 36, 22], trunkLit: [124, 78, 44]
     };
 
-    let currentTheme = "classic";
     const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
     const smoothstep = (e0, e1, x) => {
       const t = clamp((x - e0) / Math.max(1e-5, e1 - e0), 0, 1);
@@ -1024,9 +1072,10 @@
 
     let W = 0, H = 0, cols = 106, rows = 104, cellW = 6, cellH = 10, padX = 0, padY = 0;
     let aspect = 1.0, horizonY = -0.56, groundRow = 80;
-    const treeBot = -0.49, treeTop = 0.69, treeH = treeTop - treeBot;
-    let treeBaseR = 0.465;
-    const starY = treeTop + 0.055;
+    const compactScreen = matchMedia("(max-width: 640px), (max-width: 960px) and (max-height: 520px)");
+    let compact = compactScreen.matches, sideways = false;
+    let safe = { top: 0, right: 0, bottom: 0, left: 0 };
+    let treeBot, treeTop, treeH, treeBaseR, starY;
 
     let imgData, pix8, pix32, bloomData, bloom8;
     let glyphAtlas; // Uint8Array of shape (GLYPHS.length * cellH * cellW), alpha 0..255
@@ -1074,17 +1123,24 @@
     }
 
     function rebuildGrid() {
-      // Match Python's exact ~104-row fine ASCII density (cellH = 10, cellW = 6 at 1040px height)
-      const vw = Math.max(320, window.innerWidth);
-      const vh = Math.max(320, window.innerHeight);
-      const scale = vh > 1060 ? 1060 / vh : 1.0;
+      const vw = Math.max(16, window.innerWidth);
+      const vh = Math.max(16, window.innerHeight);
+      compact = compactScreen.matches;
+      sideways = compact && vw > vh && vh <= 520;
+      const padding = getComputedStyle(bubbleLayer);
+      safe = {
+        left: parseFloat(padding.paddingLeft), right: parseFloat(padding.paddingRight),
+        top: parseFloat(padding.paddingTop), bottom: parseFloat(padding.paddingBottom)
+      };
+      // Keep the glyphs fine on phones without rendering a full device-pixel canvas.
+      const scale = compact ? Math.min(1.5, 1060 / vh, 1120 / vw) : Math.min(1, 1060 / vh);
       W = Math.floor(vw * scale);
       H = Math.floor(vh * scale);
       canvas.width = W;
       canvas.height = H;
 
-      // Exact same fine density as Python main.py (102-106 rows vertically!)
-      const targetRows = clamp(Math.round(H / 9.8), 96, 110);
+      // Phones use a denser grid so small branches still show individual characters.
+      const targetRows = compact ? 130 : clamp(Math.round(H / 9.8), 96, 110);
       cellH = Math.max(8, Math.floor(H / targetRows));
       cellW = Math.max(5, Math.round(cellH / 1.65));
       rows = Math.floor(H / cellH);
@@ -1104,8 +1160,15 @@
       bloom8 = bloomData.data;
 
       aspect = (cols * (cellW / cellH)) / Math.max(1, rows);
-      // Match Python's exact graceful conifer proportions on both portrait & widescreen
-      treeBaseR = Math.min(0.465, 0.74 * aspect);
+      // The tree, star, garlands, launch perches and steering share one projection.
+      const portrait = compact && !sideways;
+      horizonY = portrait ? -0.44 : -0.56;
+      treeBot = horizonY + 0.07;
+      treeTop = portrait ? 0.41 : sideways ? 0.59 : 0.69;
+      treeH = treeTop - treeBot;
+      starY = treeTop + 0.055;
+      treeBaseR = compact ? Math.min(sideways ? 0.39 : 0.32, 0.46 * aspect)
+                          : Math.min(0.465, 0.74 * aspect);
       groundRow = Math.round((1 - horizonY) * 0.5 * (rows - 1));
 
       const total = rows * cols;
@@ -1456,6 +1519,7 @@
     }
 
     function pickBestClearRoute(slot) {
+      if (compact) return MOBILE_ROUTES[0];
       const vw = window.innerWidth;
       const routes = vw >= 960 ? WIDE_ROUTES : MOBILE_ROUTES;
       const estW = Math.min(vw * 0.86, 440);
@@ -1508,12 +1572,36 @@
       return { x, y };
     }
 
+    // Reserve separate reading areas so two simultaneous greetings never share a line.
+    function compactWishCenter(w, h, guest) {
+      const x = sideways
+        ? (guest ? innerWidth - safe.right - w / 2 - 5 : safe.left + w / 2 + 5)
+        : innerWidth / 2;
+      const y = guest && !sideways
+        ? innerHeight - safe.bottom - Math.max(h / 2 + 6, innerHeight * 0.105)
+        : safe.top + Math.max(h / 2 + 6, innerHeight * (sideways ? 0.14 : 0.09));
+      return { x, y };
+    }
+
     function prepareWishTrajectory(route, avoidTree, isFinalWithGallery) {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       cachedWishW = wishBox.offsetWidth || 360;
       cachedWishH = wishBox.offsetHeight || 110;
-      wishBox.style.textAlign = route.align;
+      wishBox.style.textAlign = compact ? "center" : route.align;
+      finaleWishesEl.style.top = "";
+      if (compact) {
+        const pos = compactWishCenter(cachedWishW, cachedWishH, false);
+        wishStartX = wishEndX = avoidTree ? pos.x : vw / 2;
+        wishStartY = wishEndY = avoidTree ? pos.y : vh / 2;
+        if (isFinalWithGallery) {
+          wishStartY = wishEndY = safe.top + 6 + cachedWishH / 2;
+          finaleWishesEl.style.top = (safe.top + 12 + cachedWishH) + "px";
+        }
+        wishFloatAmpX = 0;
+        wishFloatAmpY = avoidTree ? 2 : 0;
+        return;
+      }
 
       if (isFinalWithGallery) {
         const fy = clamp(vh * 0.14, 72, 130);
@@ -1549,7 +1637,7 @@
       const ty = curY - cachedWishH * 0.5;
       wishBox.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0)`;
 
-      const pad = 22;
+      const pad = compact ? 2 : 22;
       wishAvoidRect = {
         left: curX - cachedWishW * 0.5 - pad,
         right: curX + cachedWishW * 0.5 + pad,
@@ -1559,7 +1647,7 @@
     }
 
     function pickRouteNearBubble(ownerNode, fallbackSlot) {
-      if (!ownerNode || (ownerNode.state !== "floating" && ownerNode.state !== "launching")) {
+      if (compact || !ownerNode || (ownerNode.state !== "floating" && ownerNode.state !== "launching")) {
         return pickBestClearRoute(fallbackSlot);
       }
       const vw = window.innerWidth;
@@ -1868,12 +1956,25 @@
       guestWishBox.className = "active fx-gentle phase-prep";
       guestWishLtEl.textContent = wishObj.lt;
       guestWishEnEl.textContent = wishObj.en;
+      guestRoute = route;
+      prepareGuestTrajectory(route);
+      applyGuestWishTransform(0.0, worldT);
+      void guestWishBox.offsetWidth;
+    }
 
+    let guestRoute;
+    function prepareGuestTrajectory(route) {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       guestCachedW = guestWishBox.offsetWidth || 320;
       guestCachedH = guestWishBox.offsetHeight || 100;
-      guestWishBox.style.textAlign = route.align;
+      guestWishBox.style.textAlign = compact ? "center" : route.align;
+      if (compact) {
+        const pos = compactWishCenter(guestCachedW, guestCachedH, true);
+        guestStartX = guestEndX = pos.x;
+        guestStartY = guestEndY = pos.y;
+        return;
+      }
 
       const baseX = (route.x / 100) * vw;
       const baseY = (route.y / 100) * vh;
@@ -1881,18 +1982,16 @@
       const p1 = clampWishPoint(baseX + route.dx * 0.5, baseY + route.dy * 0.5, guestCachedW, guestCachedH, route.x, true);
       guestStartX = p0.x; guestStartY = p0.y;
       guestEndX = p1.x; guestEndY = p1.y;
-      applyGuestWishTransform(0.0, worldT);
-      void guestWishBox.offsetWidth;
     }
 
     function applyGuestWishTransform(progress01, smoothClock) {
       const p = clamp(progress01, 0, 1);
-      const curX = guestStartX + (guestEndX - guestStartX) * p + Math.sin(smoothClock * 0.62 + 1.4) * 5;
+      const curX = guestStartX + (guestEndX - guestStartX) * p + Math.sin(smoothClock * 0.62 + 1.4) * (compact ? 0 : 5);
       const curY = guestStartY + (guestEndY - guestStartY) * p + Math.cos(smoothClock * 0.78 + 0.9) * 3.5;
       guestCurX = curX;
       guestCurY = curY;
       guestWishBox.style.transform = `translate3d(${(curX - guestCachedW * 0.5).toFixed(2)}px, ${(curY - guestCachedH * 0.5).toFixed(2)}px, 0)`;
-      const pad = 20;
+      const pad = compact ? 2 : 20;
       guestWishAvoidRect = {
         left: curX - guestCachedW * 0.5 - pad,
         right: curX + guestCachedW * 0.5 + pad,
@@ -1923,8 +2022,9 @@
 
       const sched = getBubbleReturnSchedule(totalDur);
 
-      // Once bubbles start flying back onto the tree, dissolve regular channel (farewell wishes take over!)
-      if (simT >= sched.returnPhaseStartT - 1.0) {
+      // A phone has room for one guest at a time, including during the return flights.
+      const guestEnd = compact ? totalDur - OUTRO_SECONDS : sched.returnPhaseStartT;
+      if (simT >= guestEnd - 1.0) {
         guestSlotActive = false;
         guestWishAvoidRect = null;
         setSpeakingBubble("");
@@ -1950,7 +2050,7 @@
           // Spread any remaining unshown guest wishes evenly across the rest of the song!
           const remCount = guestWishes.filter((g) => !shownGuestWishIds.has(g.id)).length;
           if (remCount > 0) {
-            const avail = Math.max(0, (sched.returnPhaseStartT - 2.0) - simT);
+            const avail = Math.max(0, (guestEnd - 2.0) - simT);
             const avgDur = 7.4;
             const gap = clamp((avail - remCount * avgDur) / (remCount + 0.5), 1.8, 42.0);
             guestNextShowT = simT + gap;
@@ -2095,7 +2195,7 @@
     }
 
     function computeAndDraw(worldT, songT, totalDur, idleMode) {
-      const pal = THEMES[currentTheme];
+      const pal = PALETTE;
       // Continuous monotonic world clock so snow, stars, aurora & rotation NEVER jump or freeze!
       const uRot = (worldT / ROTATION_SECONDS) % 1.0;
       const tau = Math.PI * 2 * uRot;
@@ -2219,7 +2319,7 @@
           if (starVis > 0.005) {
             const dxs = wx, dys = gy - starY;
             const distS = Math.hypot(dxs, dys);
-            const reach = 0.25 + 0.75 * starVis;
+            const reach = (0.25 + 0.75 * starVis) * (compact ? 0.72 : 1);
             const aura = Math.exp(-distS * (5.2 / reach)) * 0.74 * starPulse * starVis;
             const rh = Math.exp(-Math.abs(dys) * 42) * Math.exp(-Math.abs(dxs) * (5.0 / reach));
             const rv = Math.exp(-Math.abs(dxs) * 42) * Math.exp(-Math.abs(dys) * (4.8 / reach));
@@ -2725,15 +2825,18 @@
       if (tx + tw > vw - 14) {
         tx = b.x - b.r - gap - tw;
       }
-      tx = clamp(tx, 14, Math.max(14, vw - tw - 14));
-      const ty = clamp(b.y - th * 0.5, 14, Math.max(14, vh - th - 14));
+      tx = clamp(compact ? b.x - tw / 2 : tx, safe.left + 14, vw - safe.right - tw - 14);
+      const aboveOrBelow = b.y > vh / 2 ? b.y - b.r - th - 20 : b.y + b.r + gap;
+      const ty = clamp(compact ? aboveOrBelow : b.y - th * 0.5, safe.top + 10, vh - safe.bottom - th - 10);
       bubbleTooltip.style.left = `${tx.toFixed(1)}px`;
       bubbleTooltip.style.top = `${ty.toFixed(1)}px`;
     }
 
     function showBubbleTooltip(b) {
       if (!b || b.spec.isInvite || isModalOpen()) return;
+      if (hoveredBubble && hoveredBubble !== b) hideBubbleTooltip();
       hoveredBubble = b;
+      b.hovered = true;
       ttWish.textContent = `„${b.spec.wish}“`;
       ttAuthor.textContent = `— ${b.spec.name} ✦`;
       bubbleTooltip.classList.add("show");
@@ -2742,6 +2845,7 @@
 
     function hideBubbleTooltip(b) {
       if (b && hoveredBubble !== b) return;
+      if (hoveredBubble) hoveredBubble.hovered = false;
       hoveredBubble = null;
       bubbleTooltip.classList.remove("show");
     }
@@ -2764,7 +2868,7 @@
     }
 
     function computeBubbleLayout(rawName, isInvite) {
-      const mobileScale = window.innerWidth < 640 ? 0.82 : 1.0;
+      const mobileScale = compact ? clamp(Math.min(innerWidth, innerHeight) / 575, 0.68, 0.82) : 1;
       const inviteSz = Math.round(INVITE_BUBBLE_SIZE * mobileScale);
       const maxSz = Math.round(MAX_BUBBLE_SIZE * mobileScale);
       if (isInvite) {
@@ -2772,9 +2876,9 @@
       }
       const formatted = formatBubbleLabel(rawName);
       const lines = formatted.split("\n");
-      const minSize = Math.round(MIN_BUBBLE_SIZE * mobileScale);
-      const baseFont = 12 * (mobileScale < 1 ? 0.90 : 1.0);
-      const padW = Math.round(22 * mobileScale);
+      const minSize = Math.max(48, Math.round(MIN_BUBBLE_SIZE * mobileScale));
+      const baseFont = compact ? 10.5 : 12;
+      const padW = compact ? 16 : 22;
 
       // Measure unwrapped width first: NEVER wrap as long as it fits within maxSz (+20% of Palinkėk)!
       let fontSize = baseFont;
@@ -2801,7 +2905,7 @@
       const estLines = allowWrap
         ? lines.reduce((acc, l) => acc + Math.max(1, Math.ceil(measureCtx.measureText(l).width / innerMaxW)), 0)
         : lines.length;
-      const neededH = Math.ceil(34 * mobileScale + estLines * (fontSize * 1.32));
+      const neededH = Math.ceil((compact ? 28 : 34) + estLines * (fontSize * 1.32));
       const size = clamp(Math.max(neededW, neededH), minSize, maxSz);
       return { formatted, size, fontSize: Number(fontSize.toFixed(1)), allowWrap };
     }
@@ -2898,8 +3002,19 @@
         inputWish.value = "";
       }
       modalBackdrop.classList.add("open");
+      fitWriteCard();
       setTimeout(() => (editingBubbleNode ? inputWish.focus() : inputName.focus()), 60);
     }
+
+    // A mobile keyboard can shrink the visible area without resizing the layout viewport.
+    function fitWriteCard() {
+      if (!isModalOpen() || !window.visualViewport) return;
+      const view = window.visualViewport;
+      modalBackdrop.style.top = view.offsetTop + "px";
+      modalBackdrop.style.height = view.height + "px";
+    }
+    window.visualViewport?.addEventListener("resize", fitWriteCard);
+    window.visualViewport?.addEventListener("scroll", fitWriteCard);
 
     function closeBubbleModal() {
       editingBubbleNode = null;
@@ -3036,15 +3151,23 @@
         } else if (canEditBubble(node.spec)) {
           // Only the creator within 1 hour of creation can click their own bubble to edit it
           openWriteModal(node);
+        } else if (e.pointerType === "mouse") {
+          return; // A mouse already shows the wish on hover.
+        } else if (hoveredBubble === node) {
+          hideBubbleTooltip(node);
+        } else {
+          showBubbleTooltip(node);
         }
       });
 
-      el.addEventListener("mouseenter", () => {
+      el.addEventListener("pointerenter", (e) => {
+        if (e.pointerType === "touch") return;
         node.hovered = true;
         el.classList.toggle("editable", canEditBubble(node.spec));
         if (!spec.isInvite) showBubbleTooltip(node);
       });
-      el.addEventListener("mouseleave", () => {
+      el.addEventListener("pointerleave", (e) => {
+        if (e.pointerType === "touch") return;
         node.hovered = false;
         hideBubbleTooltip(node);
       });
@@ -3073,7 +3196,12 @@
       return (rWorld / Math.max(0.25, aspect)) * (vw * 0.5);
     }
 
+    document.addEventListener("pointerdown", (e) => {
+      if (hoveredBubble && !hoveredBubble.el.contains(e.target)) hideBubbleTooltip();
+    });
+
     function rebuildBubbleNodes() {
+      hideBubbleTooltip();
       bubbleLayer.innerHTML = "";
       bubbleNodes = [];
       // Only ONE sparkling golden "Palinkėk" bubble alongside saved guest wish bubbles
@@ -3110,14 +3238,14 @@
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       const cx = vw * 0.5;
-      const topLimit = 28;
-      const botLimit = vh - 58;
-      const treePad = 28;
-      const bubbleGap = 42;       // Generous hard gap so even golden crown & ring never touch!
-      const personalSpace = 145;  // Wide soft anti-clumping field spreads bubbles evenly across the sky!
+      const treePad = compact ? 2 : 28;
+      const bubbleGap = compact ? 13 : 42;
+      const personalSpace = compact ? 46 : 145;
+      const topLimit = safe.top + 19;
+      const botLimit = vh - safe.bottom - 5;
       const activeWishRects = [];
-      if ((lastPhase === "in" || lastPhase === "hold") && wishAvoidRect) activeWishRects.push(wishAvoidRect);
-      if ((guestLastPhase === "in" || guestLastPhase === "hold") && guestWishAvoidRect) activeWishRects.push(guestWishAvoidRect);
+      if (wishAvoidRect && (compact || lastPhase === "in" || lastPhase === "hold")) activeWishRects.push(wishAvoidRect);
+      if (guestWishAvoidRect && (compact || guestLastPhase === "in" || guestLastPhase === "hold")) activeWishRects.push(guestWishAvoidRect);
       const retSched = getBubbleReturnSchedule(totalDur);
       const count = retSched.count;
       const launchDur = 5.4; // Slow, dreamy lift-off & ASCII -> glass bauble transformation!
@@ -3146,10 +3274,10 @@
         }
 
         // Cover the FULL vertical & horizontal open sky evenly (top, upper-mid, mid, lower-mid, bottom)
-        const yFracs = vw < 640
+        const yFracs = compact
           ? [0.14, 0.28, 0.44, 0.60, 0.74, 0.86]
           : [0.14, 0.28, 0.43, 0.58, 0.73, 0.86];
-        const xFracs = vw < 640
+        const xFracs = compact
           ? [0.14, 0.50, 0.86]
           : [0.12, 0.37, 0.63, 0.88];
         // Preferred golden-ratio height for this bubble index breaks ties evenly when sky is empty
@@ -3161,15 +3289,13 @@
 
         for (const candSide of [-1, 1]) {
           for (let yi = 0; yi < yFracs.length; yi++) {
-            const cy = clamp(yFracs[yi] * vh, b.r + 28, vh - b.r - 68);
+            const cy = clamp(yFracs[yi] * vh, b.r + topLimit + 9, botLimit - b.r - 63);
             const thw = treeKeepOutHalfWGlobal(cy, vw, vh);
-            let loX = candSide < 0 ? (b.r + 14) : (cx + thw + b.r + (vw < 640 ? 12 : 30));
-            let hiX = candSide < 0 ? (cx - thw - b.r - (vw < 640 ? 12 : 30)) : (vw - b.r - 14);
-            if (hiX <= loX) {
-              if (vw >= 640) continue;
-              loX = candSide < 0 ? (b.r + 10) : (vw - b.r - 48);
-              hiX = candSide < 0 ? (b.r + 48) : (vw - b.r - 10);
-            }
+            const innerGap = thw + b.r + (compact ? 3 : 30);
+            const edgeGap = b.r + (compact ? 10 : 14);
+            const loX = candSide < 0 ? safe.left + edgeGap : cx + innerGap;
+            const hiX = candSide < 0 ? cx - innerGap : vw - safe.right - edgeGap;
+            if (hiX <= loX) continue;
 
             for (let xi = 0; xi < xFracs.length; xi++) {
               const candX = loX + xFracs[xi] * (hiX - loX);
@@ -3195,13 +3321,13 @@
                   const aw = activeWishRects[wr];
                   for (let p = 0; p < pts.length; p++) {
                     const [px, py, weight] = pts[p];
-                    const pad = 42;
+                    const pad = compact ? 6 : 42;
                     const clx = clamp(px, aw.left - pad, aw.right + pad);
                     const cly = clamp(py, aw.top - pad, aw.bottom + pad);
                     const d = Math.hypot(px - clx, py - cly);
                     if (d < b.r) {
                       score += (2200 + (b.r - d) * 35) * weight;
-                    } else if (d < b.r + 65) {
+                    } else if (!compact && d < b.r + 65) {
                       score += (b.r + 65 - d) * 6 * weight;
                     }
                   }
@@ -3225,11 +3351,11 @@
                   score += (safe - d) * 5.0;
                 }
                 // Strongly discourage horizontal bands/waves (similar Y across the sky!)
-                if (dy < 135) {
+                if (!compact && dy < 135) {
                   score += (135 - dy) * 2.1;
                 }
                 // Discourage vertical stacking on the same side
-                if (o.side === candSide && dx < 115) {
+                if (!compact && o.side === candSide && dx < 115) {
                   score += (115 - dx) * 1.4;
                 }
               }
@@ -3277,7 +3403,7 @@
             b.state = "returning";
             b.retStartX = b.x;
             b.retStartY = b.y;
-            if (!b.spec.isInvite && !b.farewellShown) {
+            if (!compact && !b.spec.isInvite && !b.farewellShown) {
               b.farewellShown = true;
               spawnFarewellWish(b, worldT);
             }
@@ -3289,14 +3415,14 @@
             b.state = "launching";
             const perch = getTreePerch(b, vw, vh);
             const e = smoothstep(0.0, 1.0, lp);
-            const targetY = clamp(b.launchTargetY, b.r + 28, vh - b.r - 70);
+            const targetY = clamp(b.launchTargetY, b.r + topLimit + 9, botLimit - b.r - 65);
             const thwT = treeKeepOutHalfWGlobal(targetY, vw, vh);
-            const targetX = b.side < 0
+            const targetX = compact ? b.launchTargetX : b.side < 0
               ? clamp(b.launchTargetX, b.r + 14, Math.max(b.r + 14, cx - thwT - b.r - 18))
               : clamp(b.launchTargetX, Math.min(vw - b.r - 14, cx + thwT + b.r + 18), vw - b.r - 14);
             // Graceful slow arched lift-off from its pine branch
             const ctrlX = (perch.x + targetX) * 0.5 + b.side * 42;
-            const ctrlY = Math.min(perch.y, targetY) - 62;
+            const ctrlY = Math.min(perch.y, targetY) - (compact ? 24 : 62);
             const omt = 1.0 - e;
             b.x = omt * omt * perch.x + 2 * omt * e * ctrlX + e * e * targetX;
             b.y = omt * omt * perch.y + 2 * omt * e * ctrlY + e * e * targetY;
@@ -3415,9 +3541,9 @@
       // 2. Smooth constant-speed steering (ZERO sudden jumps, ZERO teleports!)
       //    When approaching another bubble, the tree, active wish text, or screen edges,
       //    each ornament smoothly turns and glides in the clear direction at its SAME calm speed!
-      const treeAvoidMargin = 48;
-      const wishAvoidMargin = 46;
-      const edgeMargin = 32;
+      const treeAvoidMargin = compact ? 16 : 48;
+      const wishAvoidMargin = compact ? 12 : 46;
+      const edgeMargin = compact ? 16 : 32;
 
       for (let i = 0; i < floatingNodes.length; i++) {
         const b = floatingNodes[i];
@@ -3433,7 +3559,7 @@
         const topEdgeT = b.y < topBand ? smoothstep(topBand, -b.r, b.y) : 0;
         const botEdgeT = b.y > (vh - botBand) ? smoothstep(vh - botBand, vh + b.r, b.y) : 0;
         const edgeBoost = 1.0 + Math.max(topEdgeT * 4.2, botEdgeT * 2.6);
-        const effectiveSpeed = (b.cruiseSpeed || 12) * edgeBoost;
+        const effectiveSpeed = b.cruiseSpeed * (compact ? 1.25 : edgeBoost);
         const thw = treeKeepOutHalfWGlobal(b.y, vw, vh);
         const loX = b.side < 0 ? (b.r + 18) : (cx + thw + b.r + 32);
         const hiX = b.side < 0 ? (cx - thw - b.r - 32) : (vw - b.r - 18);
@@ -3444,6 +3570,15 @@
         // Base calm upward + gentle horizontal drift direction
         let steerX = Math.sin(t * 0.26 + b.phase) * 0.55 + clamp((ownLaneX - b.x) / 260, -0.5, 0.5);
         let steerY = -1.0;
+        if (compact) {
+          // Wander in two dimensions, free to cross the centre above or below the tree.
+          const angle = b.phase + t * (0.16 + 0.012 * (b.idx % 5));
+          steerX = Math.cos(angle) + 0.4 * Math.sin(t * 0.43 + b.phase);
+          steerY = Math.sin(angle) - 0.18;
+          if (thw === 0) b.side = b.x < cx ? -1 : 1;
+          steerY += 3 * clamp(1 - (b.y - b.r - topLimit) / edgeMargin, 0, 1);
+          steerY -= 3 * clamp(1 - (botLimit - b.y - b.r) / edgeMargin, 0, 1);
+        }
 
         // 2a. Smooth avoidance steering away from other floating ornaments
         for (let j = 0; j < floatingNodes.length; j++) {
@@ -3474,7 +3609,7 @@
             const w = absDx < safeTreeDist
               ? 4.0
               : Math.pow(1.0 - (absDx - safeTreeDist) / treeAvoidMargin, 1.3) * 2.8;
-            steerX += dir * w;
+            steerX += dir * w * (compact ? 0.45 : 1);
           }
         }
 
@@ -3488,7 +3623,10 @@
           let dist = Math.hypot(dx, dy);
           const senseWish = b.r + wishAvoidMargin;
           if (dist < senseWish) {
-            if (dist < 0.001) {
+            if (compact && !sideways) {
+              // Full-width captions must be passed vertically, never towards a side wall.
+              steerY += (wRect.top < vh / 2 ? 1 : -1) * 4 * clamp((senseWish - dist) / wishAvoidMargin, 0, 1);
+            } else if (dist < 0.001) {
               const dL = b.x - wRect.left;
               const dR = wRect.right - b.x;
               const dT = b.y - wRect.top;
@@ -3511,8 +3649,8 @@
         }
 
         // 2d. Soft steering away from left/right viewport edges (no harsh wall clamp snap)
-        const leftWall = b.r + 12;
-        const rightWall = vw - b.r - 12;
+        const leftWall = safe.left + b.r + (compact ? 5 : 12);
+        const rightWall = vw - safe.right - b.r - (compact ? 5 : 12);
         if (b.x < leftWall + edgeMargin) {
           steerX += (1.0 - clamp((b.x - leftWall) / edgeMargin, 0, 1)) * 3.8;
         } else if (b.x > rightWall - edgeMargin) {
@@ -3529,7 +3667,7 @@
         b.vy += (desiredVy - b.vy) * turnRate;
 
         const curSpd = Math.hypot(b.vx, b.vy);
-        if (curSpd > 0.001) {
+        if (!compact && curSpd > 0.001) {
           b.vx = (b.vx / curSpd) * effectiveSpeed;
           b.vy = (b.vy / curSpd) * effectiveSpeed;
         }
@@ -3540,6 +3678,7 @@
         // Gentle hard safety net only at extreme viewport borders
         b.x = clamp(b.x, b.r + 6, vw - b.r - 6);
 
+        if (compact) continue;
         if (b.y < -b.r - 4) {
           pickOpenRespawn(b);
           const baseSpd = b.cruiseSpeed || 12;
@@ -3551,10 +3690,42 @@
         }
       }
 
+      // On small screens a new arrival can land on a moving neighbour. Ease them
+      // apart without displacing a bubble being read or changing its flight path.
+      if (compact) {
+        const ease = 1 - Math.exp(-dt * 10);
+        for (let i = 0; i < renderNodes.length; i++) {
+          const a = renderNodes[i];
+          if (a.glassMorph < 0.6) continue;
+          for (let j = i + 1; j < renderNodes.length; j++) {
+            const b = renderNodes[j];
+            if (b.glassMorph < 0.6) continue;
+            const moveA = !a.hovered && a.state === "floating";
+            const moveB = !b.hovered && b.state === "floating";
+            if (!moveA && !moveB) continue;
+            const dx = a.x - b.x, dy = a.y - b.y;
+            const distance = Math.hypot(dx, dy);
+            const ringGap = 4 + 8 * Math.abs(dy) / (distance || 1);
+            const overlap = a.r * a.scale + b.r * b.scale + ringGap - distance;
+            if (overlap <= 0) continue;
+            const push = ease * overlap / (moveA && moveB ? 2 : 1);
+            const px = distance ? push * dx / distance : push;
+            const py = distance ? push * dy / distance : 0;
+            if (moveA) { a.x += px; a.y += py; }
+            if (moveB) { b.x -= px; b.y -= py; }
+          }
+        }
+      }
+
       // 4. Apply transforms, ASCII <-> glass morph values & gentle ornament sway
       for (let i = 0; i < renderNodes.length; i++) {
         const b = renderNodes[i];
         const sc = b.scale !== undefined ? b.scale : 1.0;
+        if (compact) {
+          const radius = b.r * sc;
+          b.x = clamp(b.x, safe.left + radius + 5, vw - safe.right - radius - 5);
+          b.y = clamp(b.y, topLimit + radius, botLimit - radius);
+        }
         const swayAmp = b.spec.isInvite ? 5.0 : 3.2;
         const swayDeg = (Math.sin(t * 1.35 + b.phase) * swayAmp).toFixed(2);
         b.el.style.setProperty("--glass", (b.glassMorph !== undefined ? b.glassMorph : 1).toFixed(3));
@@ -3705,9 +3876,6 @@
       }
     });
 
-    loadLocalWishes();
-    fetchServerWishes();
-
     window.addEventListener("keydown", (e) => {
       // Do not hijack typing inside the bubble wish form!
       const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
@@ -3734,17 +3902,37 @@
           synthStep = 0;
           startFallbackSynth();
         }
-      } else if (e.key === "1") {
-        currentTheme = "classic";
-      } else if (e.key === "2") {
-        currentTheme = "frost";
-      } else if (e.key === "3") {
-        currentTheme = "hearth";
       }
     });
 
-    window.addEventListener("resize", rebuildGrid);
+    let previousWidth = innerWidth, previousHeight = innerHeight;
+    function resizeStage() {
+      const sx = innerWidth / previousWidth, sy = innerHeight / previousHeight;
+      previousWidth = innerWidth;
+      previousHeight = innerHeight;
+      rebuildGrid();
+      if (compact) clearFarewellWishes();
+      if (lastWishKey) {
+        prepareWishTrajectory(activeRoute, lastWishKey !== "FINAL", wishBox.classList.contains("with-gallery"));
+      }
+      if (guestRoute) prepareGuestTrajectory(guestRoute);
+      for (const b of bubbleNodes) {
+        b.size = applyBubbleTextLayout(b.el, b.nameEl, b.spec.name, b.spec.isInvite);
+        b.r = b.size / 2;
+        b.x *= sx;
+        b.y *= sy;
+        b.launchTargetX *= sx;
+        b.launchTargetY *= sy;
+        if (b.retStartX !== null) {
+          b.retStartX *= sx;
+          b.retStartY *= sy;
+        }
+      }
+    }
+    window.addEventListener("resize", resizeStage);
     rebuildGrid();
+    loadLocalWishes();
+    fetchServerWishes();
     // Show "Įžiebti eglutę" button right away over serene starry night sky
     overlay.classList.remove("hidden");
     bubbleLayer.classList.add("faded");

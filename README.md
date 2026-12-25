@@ -2,6 +2,8 @@
 
 Spalvota 3D procedūrinė ASCII Kalėdų eglutės animacija (`leo.code.art` stiliumi), kuri **gyvai piešiama matematiškai Python + NumPy kodu** — per visą ekraną arba 24-bit spalvotame terminale — su galimybe vienu paspaudimu užfiksuoti nuotrauką / sklandžią MP4 kilpą ir įkelti tiesiai į **Immich**.
 
+Eglutė turi vieną spalvų derinį su žaliais spygliais, auksiniu šerkšnu ir spalvotais žaisliukais. Svetainėje (`web-splash/index.html`) palinkėjimą galima perskaityti bakstelėjus burbulą. Bakstelėjus šalia, jis užsidaro.
+
 ## Failai
 - `christmas_tree.py` — 3D procedūrinis eglutės variklis (sukamasis 3D eglės sluoksniavimas su apšvietimu, dviguba spiralinė švieselių girlianda, žaisliukai, švytinti viršūnės žvaigždė, naktinis dangus su šiaurės pašvaiste, horizonto švieselės, mirguliuojantis sniego atspindys ir 3 sluoksnių krintantis sniegas).
 - `renderer.py` — greitas NumPy simbolių atlaso atvaizdavimas (50+ FPS su subtiliu *bloom* švytėjimu) ir 24-bit ANSI TrueColor terminalo režimas.
@@ -23,7 +25,6 @@ python main.py --fullscreen
 **Valdymas gyvame lange:**
 - `F` — pilnas ekranas / langas
 - `Space` — pauzė / tęsti
-- `1` / `2` / `3` — spalvų temos (*Classic Emerald & Gold*, *Midnight Frost*, *Warm Hearth*)
 - `S` — išsaugoti PNG nuotrauką į `output/`
 - `R` — įrašyti 16 s sklandžią MP4 kilpą į `output/`
 - `U` — užfiksuoti PNG ir iškart įkelti į **Immich**

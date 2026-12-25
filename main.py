@@ -3,7 +3,6 @@
 Examples:
     python main.py                        # Live interactive window (press F for fullscreen)
     python main.py --terminal             # Live 24-bit TrueColor ASCII in terminal
-    python main.py --theme frost          # Start with Midnight Frost palette
     python main.py --record --upload      # Export seamless MP4 loop & upload to Immich
     python main.py --snapshot --upload    # Capture crisp PNG & upload to Immich
     python main.py --test-immich          # Verify Immich URL & API key from .env
@@ -199,7 +198,6 @@ def run_live_window(args: argparse.Namespace) -> None:
         "  0/Bksp - Kartoti pasipuošimą nuo pradžių (snaigės -> eglė -> girlianda -> žaisliukai -> žvaigždė)\n"
         "  F      - Pilnas ekranas / langas\n"
         "  Space  - Pauzė / tęsti\n"
-        "  1/2/3  - Temos (1: Classic Emerald, 2: Midnight Frost, 3: Warm Hearth)\n"
         "  S      - Išsaugoti PNG nuotrauką (output/)\n"
         "  R      - Įrašyti 24 s sklandžią MP4 istoriją (output/)\n"
         "  U      - Užfiksuoti PNG ir iškart įkelti į Immich\n"
@@ -290,15 +288,6 @@ def run_live_window(args: argparse.Namespace) -> None:
         elif ks == "f":
             state["fullscreen"] = not state["fullscreen"]
             root.attributes("-fullscreen", state["fullscreen"])
-        elif ks == "1":
-            state["scene"].set_theme("classic")
-            print(f"Tema: {THEMES['classic'].name}", flush=True)
-        elif ks == "2":
-            state["scene"].set_theme("frost")
-            print(f"Tema: {THEMES['frost'].name}", flush=True)
-        elif ks == "3":
-            state["scene"].set_theme("hearth")
-            print(f"Tema: {THEMES['hearth'].name}", flush=True)
         elif ks == "s":
             _run_export_worker("png", upload=False)
         elif ks == "u":
@@ -351,7 +340,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--terminal", action="store_true", help="Rodyti gyvai 24-bit spalvotame terminale.")
     parser.add_argument("--fullscreen", action="store_true", help="Paleisti gyvą langą iškart per visą ekraną.")
-    parser.add_argument("--theme", choices=list(THEMES.keys()), default="classic", help="Spalvų tema.")
+    parser.add_argument("--theme", choices=list(THEMES.keys()), default="classic", help=argparse.SUPPRESS)
     parser.add_argument("--cols", type=int, default=112, help="ASCII stulpelių tankis (didesnis = detalesnis).")
     parser.add_argument("--fps", type=int, default=30, help="Kadrų per sekundę skaičius.")
     parser.add_argument("--duration", type=float, default=24.0, help="Pilnos 5 etapų pasipuošimo kilpos trukmė sekundėmis.")

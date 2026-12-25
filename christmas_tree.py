@@ -77,7 +77,7 @@ THEMES: dict[str, ThemePalette] = {
         foliage_deep=(12, 46, 34),
         foliage_mid=(26, 118, 72),
         foliage_bright=(68, 186, 114),
-        foliage_frost=(168, 224, 198),
+        foliage_frost=(238, 198, 134),
         garland_core=(255, 246, 206),
         garland_halo=(255, 178, 62),
         star_core=(255, 252, 232),
@@ -96,62 +96,6 @@ THEMES: dict[str, ThemePalette] = {
         ground_snow=(122, 152, 198),
         trunk_dark=(58, 36, 22),
         trunk_lit=(124, 78, 44),
-    ),
-    "frost": ThemePalette(
-        name="Midnight Frost & Silver",
-        sky_top=(6, 11, 28),
-        sky_mid=(14, 30, 66),
-        sky_horizon=(34, 62, 112),
-        aurora_a=(36, 144, 176),
-        aurora_b=(96, 82, 188),
-        foliage_deep=(14, 42, 68),
-        foliage_mid=(36, 108, 152),
-        foliage_bright=(108, 192, 228),
-        foliage_frost=(222, 246, 255),
-        garland_core=(248, 253, 255),
-        garland_halo=(116, 206, 255),
-        star_core=(250, 254, 255),
-        star_halo=(146, 218, 255),
-        ornaments=(
-            (114, 218, 255),
-            (246, 250, 255),
-            (196, 162, 255),
-            (255, 222, 148),
-        ),
-        snow_far=(160, 196, 238),
-        snow_near=(246, 252, 255),
-        ground_dark=(20, 38, 72),
-        ground_snow=(146, 186, 232),
-        trunk_dark=(46, 42, 58),
-        trunk_lit=(96, 88, 114),
-    ),
-    "hearth": ThemePalette(
-        name="Warm Hearth & Ruby",
-        sky_top=(14, 8, 18),
-        sky_mid=(34, 18, 36),
-        sky_horizon=(74, 38, 48),
-        aurora_a=(136, 52, 66),
-        aurora_b=(98, 56, 110),
-        foliage_deep=(22, 48, 28),
-        foliage_mid=(48, 118, 58),
-        foliage_bright=(116, 178, 84),
-        foliage_frost=(238, 198, 134),
-        garland_core=(255, 246, 204),
-        garland_halo=(255, 138, 46),
-        star_core=(255, 250, 224),
-        star_halo=(255, 176, 62),
-        ornaments=(
-            (255, 68, 72),
-            (255, 198, 68),
-            (255, 128, 54),
-            (255, 238, 196),
-        ),
-        snow_far=(204, 172, 182),
-        snow_near=(255, 244, 236),
-        ground_dark=(42, 26, 38),
-        ground_snow=(164, 134, 148),
-        trunk_dark=(68, 38, 22),
-        trunk_lit=(142, 84, 44),
     ),
 }
 
@@ -218,11 +162,6 @@ class ChristmasTreeScene:
         self._build_sky_and_horizon()
         self._build_garlands_and_ornaments()
         self._build_snow()
-
-    def set_theme(self, theme: str) -> None:
-        if theme in THEMES:
-            self.theme_key = theme
-            self.palette = THEMES[theme]
 
     def _build_sky_and_horizon(self) -> None:
         n_stars = max(90, int(self.cols * self.rows * 0.010))
