@@ -2779,7 +2779,6 @@
     const submitWishBtn = document.getElementById("btn-submit-wish");
     const newWishLabels = {
       title: writeCardTitle.textContent,
-      subtitle: writeCardSubtitle.textContent,
       submit: submitWishBtn.textContent
     };
     const wishForm = document.getElementById("wish-form");
@@ -2966,15 +2965,14 @@
       hideBubbleTooltip();
       editingBubbleNode = editNode || null;
       writeCard.style.display = "block";
+      writeCardSubtitle.hidden = Boolean(editingBubbleNode);
       if (editingBubbleNode) {
         writeCardTitle.textContent = "✦ Redaguoti savo burbulą";
-        writeCardSubtitle.textContent = "Pataisyk savo vardą ar palinkėjimą (galima 1 val. po sukūrimo)";
         submitWishBtn.textContent = "✦ Išsaugoti pakeitimus";
         inputName.value = editingBubbleNode.spec.name || "";
         inputWish.value = editingBubbleNode.spec.wish || "";
       } else {
         writeCardTitle.textContent = newWishLabels.title;
-        writeCardSubtitle.textContent = newWishLabels.subtitle;
         submitWishBtn.textContent = newWishLabels.submit;
         inputName.value = "";
         inputWish.value = "";
