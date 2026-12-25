@@ -841,14 +841,15 @@
     const FALLBACK_SHOW_SECONDS = 120.0;      // Trukmė, jei dar neįdėtas MP3 (su MP3 automatiškai ima tikrą dainos ilgį!)
     const OUTRO_SECONDS = 16.5;               // Kiek sekundžių prieš dainos pabaigą prasideda atgalinis išnykimas
     const WISHES_START_SECONDS = 7.5;         // Kada pradeda atsirasti bendri dvikalbiai palinkėjimai
-    const GUEST_WISHES_START_SECONDS = 24.0;  // Kada pradeda po vieną kartą per dainą rodytis žmonių palinkėjimai
+    const GUEST_WISHES_START_SECONDS = 10.0;  // Rodyti dar prieš pakylant pirmiesiems burbulams.
+    const GUEST_WISH_GAP_SECONDS = 2.0;       // Pauzė tarp skirtingų autorių palinkėjimų.
     const BUBBLES_START_SECONDS = 18.0;       // Kada pradeda vienas po kito atsirasti žmonių burbulai
     const BUBBLE_STAGGER_SECONDS = 3.2;       // Kas kiek sekundžių nuo eglės pakyla sekantis burbulas
     const BUBBLE_RETURN_STAGGER = 1.4;        // Kas kiek sekundžių pabaigoje po vieną grįžta ant eglės
     const WISH_MIN_SECONDS = 7.0;             // Minimali bendro palinkėjimo trukmė (s)
     const WISH_MAX_SECONDS = 11.5;            // Maksimali bendro palinkėjimo trukmė (s)
-    const GUEST_WISH_MIN_SECONDS = 5.8;       // Ramus laikas žmogaus palinkėjimui perskaityti (s)
-    const GUEST_WISH_MAX_SECONDS = 9.4;       // Maksimali ilgo žmogaus palinkėjimo trukmė (s)
+    const GUEST_WISH_MIN_SECONDS = 8.0;       // Ramus laikas žmogaus palinkėjimui perskaityti (s)
+    const GUEST_WISH_MAX_SECONDS = 14.0;       // Maksimali ilgo žmogaus palinkėjimo trukmė (s)
     const COOKIE_MAX_AGE_SEC = 60 * 60 * 12;  // 12 val. (0 = rodyti kiekvieną kartą)
     const AUTO_ENTER_AFTER_SHOW = false;
     const BG_R = 4, BG_G = 6, BG_B = 12;
@@ -1304,7 +1305,7 @@
     let wishAvoidRect = null;
     let guestWishAvoidRect = null;
 
-    // Dedicated state for parallel Channel 2 (Each person's wish shown ONCE during the song + farewell on return!)
+    // Guest greetings cycle independently of the ten built-in wishes and the floating bubbles.
     const shownGuestWishIds = new Set();
     let guestSlotActive = false;
     let guestNextShowT = GUEST_WISHES_START_SECONDS;
@@ -1312,7 +1313,8 @@
     let guestSlotStartT = 0.0;
     let guestSlotDur = GUEST_WISH_MIN_SECONDS;
     let guestLastPhase = "";
-    let guestActiveObj = null;
+    let nextGuestId = null;
+    let lastGuestId = null;
     let guestCachedW = 320, guestCachedH = 100;
     let guestStartX = 0, guestStartY = 0, guestEndX = 0, guestEndY = 0;
     let guestCurX = 0, guestCurY = 0;
@@ -1428,7 +1430,7 @@
       finaleWishesEl.classList.remove("visible");
     }
 
-    function scoreCandidateRoute(route, boxW, boxH, routeIdx) {
+    function scoreCandidateRoute(route, boxW, boxH, routeIdx, otherWish) {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       const cx = vw * 0.5;
@@ -1476,10 +1478,10 @@
         }
       }
 
-      // 2b. Avoid overlapping the simultaneous people's wish box (#guest-wish-box)!
-      if (guestWishAvoidRect) {
-        const ovX = Math.min(right, guestWishAvoidRect.right) - Math.max(left, guestWishAvoidRect.left);
-        const ovY = Math.min(bottom, guestWishAvoidRect.bottom) - Math.max(top, guestWishAvoidRect.top);
+      // Keep guest and built-in greetings apart, whichever appears first.
+      if (otherWish) {
+        const ovX = Math.min(right, otherWish.right) - Math.max(left, otherWish.left);
+        const ovY = Math.min(bottom, otherWish.bottom) - Math.max(top, otherWish.top);
         if (ovX > 0 && ovY > 0) {
           penalty += (ovX + ovY) * 24;
         }
@@ -1490,7 +1492,7 @@
       return penalty;
     }
 
-    function pickBestClearRoute(slot) {
+    function pickBestClearRoute(slot, otherWish = guestWishAvoidRect) {
       if (compact) return MOBILE_ROUTES[0];
       const vw = window.innerWidth;
       const routes = vw >= 960 ? WIDE_ROUTES : MOBILE_ROUTES;
@@ -1502,7 +1504,7 @@
       // Rotate starting offset by slot so among equally clear (0-penalty) spots, wishes still roam all over!
       for (let k = 0; k < routes.length; k++) {
         const idx = (slot + k) % routes.length;
-        const sc = scoreCandidateRoute(routes[idx], estW, estH, idx);
+        const sc = scoreCandidateRoute(routes[idx], estW, estH, idx, otherWish);
         if (sc < bestScore) {
           bestScore = sc;
           bestIdx = idx;
@@ -1620,7 +1622,7 @@
 
     function pickRouteNearBubble(ownerNode, fallbackSlot) {
       if (compact || !ownerNode || (ownerNode.state !== "floating" && ownerNode.state !== "launching")) {
-        return pickBestClearRoute(fallbackSlot);
+        return pickBestClearRoute(fallbackSlot, wishAvoidRect);
       }
       const vw = window.innerWidth;
       const vh = window.innerHeight;
@@ -1704,7 +1706,7 @@
         }
       }
 
-      return bestRoute || pickBestClearRoute(fallbackSlot);
+      return bestRoute || pickBestClearRoute(fallbackSlot, wishAvoidRect);
     }
 
     function setSpeakingBubble(ownerId) {
@@ -1895,35 +1897,31 @@
       }
     }
 
-    function pickNextUnshownGuestWish(allowLaunching, allowAny) {
-      if (!Array.isArray(guestWishes) || guestWishes.length === 0) return null;
-      const unshown = guestWishes.filter((g) => !shownGuestWishIds.has(g.id));
-      if (unshown.length === 0) return null;
+    function pickNextGuestWish() {
+      // The server returns the oldest entries first. Include guests who have no
+      // visible bubble and finish each pass before starting the next one.
+      const newestFirst = guestWishes.slice().reverse();
+      let guest = newestFirst.find(g => g.id === nextGuestId)
+        || newestFirst.find(g => !shownGuestWishIds.has(g.id));
+      nextGuestId = null;
+      if (!guest) {
+        shownGuestWishIds.clear();
+        guest = newestFirst.find(g => g.id !== lastGuestId) || newestFirst[0];
+      }
+      shownGuestWishIds.add(guest.id);
+      lastGuestId = guest.id;
+      const ownerNode = bubbleNodes.find(b => b.spec.id === guest.id);
+      return { lt: `„${guest.wish}“`, en: `— ${guest.name}`, ownerId: guest.id, ownerNode };
+    }
 
-      // 1. Prefer an unshown guest whose bubble is already floating freely in the sky
-      for (let i = 0; i < unshown.length; i++) {
-        const g = unshown[i];
-        const b = bubbleNodes.find((n) => n.spec && n.spec.id === g.id && n.state === "floating");
-        if (b) return { lt: `„${g.wish}“`, en: `— ${g.name}`, ownerId: g.id || "", ownerNode: b };
+    function queueGuestWish(id) {
+      nextGuestId = id;
+      if (!guestSlotActive) {
+        guestNextShowT = Math.max(GUEST_WISHES_START_SECONDS, simT + GUEST_WISH_GAP_SECONDS);
       }
-      // 2. Next allow one currently launching from the tree
-      if (allowLaunching) {
-        for (let i = 0; i < unshown.length; i++) {
-          const g = unshown[i];
-          const b = bubbleNodes.find((n) => n.spec && n.spec.id === g.id && n.state === "launching");
-          if (b) return { lt: `„${g.wish}“`, en: `— ${g.name}`, ownerId: g.id || "", ownerNode: b };
-        }
-      }
-      // 3. Fallback if more than 14 guests exist (some beyond bubble display cap)
-      if (allowAny) {
-        const g = unshown[0];
-        return { lt: `„${g.wish}“`, en: `— ${g.name}`, ownerId: g.id || "", ownerNode: null };
-      }
-      return null;
     }
 
     function setupGuestWishChannel(wishObj, route) {
-      guestActiveObj = wishObj;
       guestLastPhase = "prep";
       guestWishBox.className = "active fx-gentle phase-prep";
       guestWishLtEl.textContent = wishObj.lt;
@@ -1979,6 +1977,7 @@
       const hasGuests = Array.isArray(guestWishes) && guestWishes.length > 0;
       if (waitingForClick || !hasGuests || simT < GUEST_WISHES_START_SECONDS) {
         shownGuestWishIds.clear();
+        lastGuestId = nextGuestId = null;
         guestSlotActive = false;
         guestNextShowT = GUEST_WISHES_START_SECONDS;
         guestWishAvoidRect = null;
@@ -2019,16 +2018,8 @@
             guestLastPhase = "hidden";
             guestWishBox.className = "fx-gentle phase-out";
           }
-          // Spread any remaining unshown guest wishes evenly across the rest of the song!
-          const remCount = guestWishes.filter((g) => !shownGuestWishIds.has(g.id)).length;
-          if (remCount > 0) {
-            const avail = Math.max(0, (guestEnd - 2.0) - simT);
-            const avgDur = 7.4;
-            const gap = clamp((avail - remCount * avgDur) / (remCount + 0.5), 1.8, 42.0);
-            guestNextShowT = simT + gap;
-          } else {
-            guestNextShowT = Infinity;
-          }
+          const gap = guestWishes.length > 1 || nextGuestId ? GUEST_WISH_GAP_SECONDS : 8;
+          guestNextShowT = simT + gap;
           return;
         }
 
@@ -2053,18 +2044,12 @@
 
       // Idle breathing pause between people's wishes: wait until next scheduled slot
       if (simT >= guestNextShowT) {
-        const allowLaunching = simT >= guestNextShowT + 2.0;
-        const allowAny = simT >= BUBBLES_START_SECONDS + 18.0;
-        const gWish = pickNextUnshownGuestWish(allowLaunching, allowAny);
-        if (!gWish) return;
-        shownGuestWishIds.add(gWish.ownerId);
+        const gWish = pickNextGuestWish();
         guestSlotActive = true;
         guestSlotIndex = guestSlotIndex < 0 ? 0 : (guestSlotIndex + 1);
         guestSlotStartT = simT;
         guestSlotDur = computeWishDuration(gWish, GUEST_WISH_MIN_SECONDS, GUEST_WISH_MAX_SECONDS);
-        const route = gWish.ownerNode
-          ? pickRouteNearBubble(gWish.ownerNode, guestSlotIndex + 3)
-          : pickBestClearRoute(guestSlotIndex + 3);
+        const route = pickRouteNearBubble(gWish.ownerNode, guestSlotIndex + 3);
         setSpeakingBubble(gWish.ownerId || "");
         setupGuestWishChannel(gWish, route);
       }
@@ -3816,7 +3801,7 @@
           canEdit: Boolean(item.canEdit || (prev && prev.canEdit))
         });
       }
-      guestWishes = Array.from(byId.values()).slice(-30);
+      guestWishes = Array.from(byId.values());
       rebuildBubbleNodes();
     }
 
@@ -3875,11 +3860,7 @@
           const stored = guestWishes.find((g) => g.id === node.spec.id);
           if (stored) { stored.name = name; stored.wish = wish; }
           saveLocalWishes();
-          // Allow the updated wish to appear once more if it already played earlier
-          shownGuestWishIds.delete(node.spec.id);
-          if (!guestSlotActive && !Number.isFinite(guestNextShowT)) {
-            guestNextShowT = Math.max(GUEST_WISHES_START_SECONDS, simT + 2.0);
-          }
+          queueGuestWish(node.spec.id);
 
           if (window.location.protocol.startsWith("http")) {
             fetch(WISHES_API_URL, {
@@ -3912,10 +3893,7 @@
       saveLocalWishes();
 
       bubbleNodes.push(createFloatingBubble(entry, bubbleNodes.length, bubbleNodes.length + 1));
-      // Schedule this newly added person's wish once if earlier guests had already finished their turns
-      if (!guestSlotActive && !Number.isFinite(guestNextShowT)) {
-        guestNextShowT = Math.max(GUEST_WISHES_START_SECONDS, simT + 3.0);
-      }
+      queueGuestWish(id);
       inputName.value = "";
       inputWish.value = "";
       closeBubbleModal();
