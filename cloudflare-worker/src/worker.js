@@ -7,6 +7,47 @@ const ALLOWED_COLORS = new Set([
   "amber", "sapphire", "violet", "mint", "rose", "coral", "turquoise", "silver",
 ]);
 
+const PREVIEW_BOT_RE = /facebookexternalhit|facebot|meta-externalagent|meta-externalfetcher|messenger|whatsapp|viber|telegrambot|twitterbot|discordbot|linkedinbot|slackbot|skypeuripreview|applebot|cfnetwork/i;
+
+function escapeHtmlAttr(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function buildPreviewHtml(pageUrl) {
+  const safeUrl = escapeHtmlAttr(pageUrl);
+  const imgUrl = "https://kaledos.pcblit.lt/og-card.jpg?v=2";
+  return `<!doctype html>
+<html lang="lt" prefix="og: https://ogp.me/ns#">
+<head>
+  <meta charset="utf-8" />
+  <title>Su šventėm! 🎁</title>
+  <meta name="description" content="Atverk šventinę staigmeną ir palik savo palinkėjimą ✨" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="lt_LT" />
+  <meta property="og:url" content="${safeUrl}" />
+  <meta property="og:site_name" content="Su šventėm!" />
+  <meta property="og:title" content="Su šventėm! 🎁" />
+  <meta property="og:description" content="Atverk šventinę staigmeną ir palik savo palinkėjimą ✨" />
+  <meta property="og:image" content="${imgUrl}" />
+  <meta property="og:image:url" content="${imgUrl}" />
+  <meta property="og:image:secure_url" content="${imgUrl}" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Su šventėm!" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Su šventėm! 🎁" />
+  <meta name="twitter:description" content="Atverk šventinę staigmeną ir palik savo palinkėjimą ✨" />
+  <meta name="twitter:image" content="${imgUrl}" />
+</head>
+<body><h1>Su šventėm!</h1><p>Atverk šventinę staigmeną ir palik savo palinkėjimą.</p></body>
+</html>`;
+}
+
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -253,6 +294,36 @@ export default {
         console.error(JSON.stringify({ event: "audio_error", message: String(err?.message || err) }));
         return new Response("Audio Error", { status: 500 });
       }
+    }
+
+    if (url.pathname === "/og-card.jpg") {
+      const assetRes = await env.ASSETS.fetch(request);
+      if (!assetRes.ok) return assetRes;
+      const headers = new Headers(assetRes.headers);
+      headers.set("Content-Type", "image/jpeg");
+      headers.set("Cache-Control", "public, max-age=86400, immutable");
+      headers.set("Access-Control-Allow-Origin", "*");
+      return new Response(assetRes.body, { status: assetRes.status, headers });
+    }
+
+    if (url.pathname === "/" || url.pathname === "/index.html") {
+      const ua = request.headers.get("User-Agent") || "";
+      if (PREVIEW_BOT_RE.test(ua)) {
+        const html = buildPreviewHtml(url.href);
+        return new Response(request.method === "HEAD" ? null : html, {
+          status: 200,
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "public, max-age=300",
+          },
+        });
+      }
+      const assetRes = await env.ASSETS.fetch(request);
+      if (!assetRes.ok) return assetRes;
+      const headers = new Headers(assetRes.headers);
+      headers.set("Content-Type", "text/html; charset=utf-8");
+      headers.set("Cache-Control", "public, max-age=120");
+      return new Response(assetRes.body, { status: assetRes.status, headers });
     }
 
     return env.ASSETS.fetch(request);
