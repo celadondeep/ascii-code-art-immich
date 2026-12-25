@@ -19,7 +19,7 @@ function escapeHtmlAttr(str) {
 
 function buildPreviewHtml(pageUrl) {
   const safeUrl = escapeHtmlAttr(pageUrl);
-  const imgUrl = "https://kaledos.pcblit.lt/og-card.jpg?v=4";
+  const imgUrl = "https://kaledos.pcblit.lt/og-sventem.jpg";
   return `<!doctype html>
 <html lang="lt" prefix="og: https://ogp.me/ns#">
 <head>
@@ -296,12 +296,12 @@ export default {
       }
     }
 
-    if (url.pathname === "/og-card.jpg") {
+    if (url.pathname === "/og-sventem.jpg" || url.pathname === "/og-card.jpg") {
       const assetRes = await env.ASSETS.fetch(request);
       if (!assetRes.ok) return assetRes;
       const headers = new Headers(assetRes.headers);
       headers.set("Content-Type", "image/jpeg");
-      headers.set("Cache-Control", "public, max-age=86400, immutable");
+      headers.set("Cache-Control", "public, max-age=3600");
       headers.set("Access-Control-Allow-Origin", "*");
       return new Response(assetRes.body, { status: assetRes.status, headers });
     }
@@ -314,7 +314,7 @@ export default {
           status: 200,
           headers: {
             "Content-Type": "text/html; charset=utf-8",
-            "Cache-Control": "public, max-age=300",
+            "Cache-Control": "no-cache",
           },
         });
       }
@@ -322,7 +322,7 @@ export default {
       if (!assetRes.ok) return assetRes;
       const headers = new Headers(assetRes.headers);
       headers.set("Content-Type", "text/html; charset=utf-8");
-      headers.set("Cache-Control", "public, max-age=120");
+      headers.set("Cache-Control", "no-cache");
       return new Response(assetRes.body, { status: assetRes.status, headers });
     }
 
