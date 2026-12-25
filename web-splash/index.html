@@ -3125,7 +3125,6 @@
         r: r0,
         side,
         idx,
-        lanePos,
         homeU,
         homeBranchFrac,
         launchTargetX: initX,
@@ -3136,7 +3135,6 @@
         cruiseSpeed: cruiseSpd,
         vx: side * 4.5,
         vy: -cruiseSpd * 0.92,
-        targetVy: -cruiseSpd * 0.92,
         phase: idx * 2.13,
         vis: 0,
         glassMorph: 0,
@@ -3264,10 +3262,10 @@
       const vh = window.innerHeight;
       const cx = vw * 0.5;
       const motionTime = t * BUBBLE_MOTION_RATE;
-      const treePad = compact ? 2 : 28;
+      const treePad = 2;
       const bubbleGap = compact ? 13 : 42;
       const personalSpace = compact ? 46 : 145;
-      const ringHeight = 14; // Mobile hanging ring above the glass rim.
+      const ringHeight = compact ? 14 : 20; // Allow for the taller desktop hanging ring.
       const topLimit = compact ? ringHeight : safe.top + 19;
       const botLimit = compact ? vh : vh - safe.bottom - 5;
       const activeWishRects = [];
@@ -3414,7 +3412,7 @@
 
               if (score < bestScore) {
                 bestScore = score;
-                best = { side: candSide, x: candX, y: cy, lanePos: xFracs[xi] };
+                best = { side: candSide, x: candX, y: cy };
               }
             }
           }
@@ -3422,7 +3420,6 @@
 
         if (best) {
           b.side = best.side;
-          b.lanePos = best.lanePos;
           b.launchTargetX = best.x;
           b.launchTargetY = best.y;
         }
@@ -3556,46 +3553,9 @@
         renderNodes.push(b);
       }
 
-      // Helper: pick the most open X position on the less-crowded side when wrapping at the bottom
-      function pickOpenRespawn(b) {
-        let leftCount = 0, rightCount = 0;
-        for (let k = 0; k < floatingNodes.length; k++) {
-          const o = floatingNodes[k];
-          if (o === b) continue;
-          if (o.side < 0) leftCount++; else rightCount++;
-        }
-        b.side = leftCount < rightCount ? -1 : rightCount < leftCount ? 1 : (Math.random() < 0.5 ? -1 : 1);
-        const spawnY = vh + b.r + 2;
-        const thw = treeKeepOutHalfWGlobal(vh * 0.78, vw, vh);
-        const loX = b.side < 0 ? (b.r + 18) : (cx + thw + b.r + 32);
-        const hiX = b.side < 0 ? (cx - thw - b.r - 32) : (vw - b.r - 18);
-        if (hiX <= loX) {
-          b.x = b.side < 0 ? (b.r + 14) : (vw - b.r - 14);
-          b.y = spawnY;
-          return;
-        }
-        // Sample 7 horizontal candidates and choose the one farthest from nearby bubbles!
-        let bestX = loX + Math.random() * (hiX - loX);
-        let bestMinD = -1;
-        for (let s = 0; s < 7; s++) {
-          const candX = loX + ((s + 0.5) / 7) * (hiX - loX);
-          let minD = 1e9;
-          for (let k = 0; k < floatingNodes.length; k++) {
-            const o = floatingNodes[k];
-            if (o === b) continue;
-            const d = Math.hypot(o.x - candX, o.y - (vh - 80)) - (o.r + b.r);
-            if (d < minD) minD = d;
-          }
-          if (minD > bestMinD) { bestMinD = minD; bestX = candX; }
-        }
-        b.lanePos = clamp((bestX - loX) / Math.max(1, hiX - loX), 0.08, 0.92);
-        b.x = bestX;
-        b.y = spawnY;
-      }
-
       // 2. Steer around the tree, other ornaments and active greetings.
-      const treeAvoidMargin = compact ? 16 : 48;
-      const wishAvoidMargin = compact ? 9 : 20;
+      const treeAvoidMargin = 16;
+      const wishAvoidMargin = 9;
 
       for (let i = 0; i < floatingNodes.length; i++) {
         const b = floatingNodes[i];
@@ -3605,30 +3565,13 @@
           continue;
         }
 
-        // Smoothly accelerate as bubbles approach the top of the screen (faster exit) & enter from bottom
-        const topBand = Math.max(b.r + 125, vh * 0.20);
-        const botBand = b.r + 52;
-        const topEdgeT = b.y < topBand ? smoothstep(topBand, -b.r, b.y) : 0;
-        const botEdgeT = b.y > (vh - botBand) ? smoothstep(vh - botBand, vh + b.r, b.y) : 0;
-        const edgeBoost = 1.0 + Math.max(topEdgeT * 4.2, botEdgeT * 2.6);
-        const effectiveSpeed = b.cruiseSpeed * (compact ? 1.25 : edgeBoost);
+        // Drift freely on every screen, crossing the centre above or below the tree.
+        const effectiveSpeed = b.cruiseSpeed * 1.25;
         const thw = treeKeepOutHalfWGlobal(b.y, vw, vh);
-        const loX = b.side < 0 ? (b.r + 18) : (cx + thw + b.r + 32);
-        const hiX = b.side < 0 ? (cx - thw - b.r - 32) : (vw - b.r - 18);
-        const ownLaneX = hiX > loX
-          ? loX + (b.lanePos !== undefined ? b.lanePos : 0.5) * (hiX - loX)
-          : (b.side < 0 ? b.r + 16 : vw - b.r - 16);
-
-        // Base calm upward + gentle horizontal drift direction
-        let steerX = Math.sin(motionTime * 0.26 + b.phase) * 0.55 + clamp((ownLaneX - b.x) / 260, -0.5, 0.5);
-        let steerY = -1.0;
-        if (compact) {
-          // Wander in two dimensions, free to cross the centre above or below the tree.
-          const angle = b.phase + motionTime * (0.16 + 0.012 * (b.idx % 5));
-          steerX = Math.cos(angle) + 0.4 * Math.sin(motionTime * 0.43 + b.phase);
-          steerY = Math.sin(angle) - 0.18;
-          if (thw === 0) b.side = b.x < cx ? -1 : 1;
-        }
+        const angle = b.phase + motionTime * (0.16 + 0.012 * (b.idx % 5));
+        let steerX = Math.cos(angle) + 0.4 * Math.sin(motionTime * 0.43 + b.phase);
+        let steerY = Math.sin(angle) - 0.18;
+        if (thw === 0) b.side = b.x < cx ? -1 : 1;
 
         // 2a. Slide past approaching neighbours, keeping the existing passing side.
         for (let j = 0; j < floatingNodes.length; j++) {
@@ -3637,7 +3580,7 @@
           const dx = b.x - o.x, dy = b.y - o.y;
           const dist = Math.hypot(dx, dy) || 1;
           const gap = dist - b.r - o.r;
-          const reach = compact ? 24 : 46;
+          const reach = 24;
           if (gap >= reach) continue;
 
           const nx = dx / dist, ny = dy / dist;
@@ -3648,7 +3591,7 @@
           const side = tangent < -0.1 ? -1 : 1;
           const slide = side * (1 - smoothstep(0, reach, gap))
             * smoothstep(0, effectiveSpeed, closing);
-          const repel = (compact ? 0.55 : 1.4) * (1 - smoothstep(-3, reach * 0.5, gap));
+          const repel = 0.55 * (1 - smoothstep(-3, reach * 0.5, gap));
           steerX += nx * repel - ny * slide;
           steerY += ny * repel + nx * slide;
         }
@@ -3664,7 +3607,7 @@
             const w = absDx < safeTreeDist
               ? 4.0
               : Math.pow(1.0 - (absDx - safeTreeDist) / treeAvoidMargin, 1.3) * 2.8;
-            steerX += dir * w * (compact ? 0.45 : 1);
+            steerX += dir * w * 0.45;
           }
         }
 
@@ -3699,111 +3642,60 @@
                 : Math.pow(1.0 - (dist - b.r) / wishAvoidMargin, 1.3) * 2.8;
               steerX += (dx / dist) * w;
               steerY += (dy / dist) * w;
-              // Give a rising desktop bubble a way around a head-on encounter.
-              // Its constant speed would otherwise carry it straight through.
-              if (!compact && dy > 0) {
-                const side = b.x < (wRect.left + wRect.right) / 2 ? -1 : 1;
-                steerX += side * (dy / dist) * w;
-              }
             }
           }
         }
 
-        // Desktop ornaments keep their inset lanes and wrap vertically.
-        if (!compact) {
-          const leftWall = safe.left + b.r + 12;
-          const rightWall = vw - safe.right - b.r - 12;
-          const edgeMargin = 32;
-          if (b.x < leftWall + edgeMargin) {
-            steerX += (1.0 - clamp((b.x - leftWall) / edgeMargin, 0, 1)) * 3.8;
-          } else if (b.x > rightWall - edgeMargin) {
-            steerX -= (1.0 - clamp((rightWall - b.x) / edgeMargin, 0, 1)) * 3.8;
-          }
-        }
-
-        // Normalize desired direction and smoothly turn velocity while matching calm/edge speed!
         const sLen = Math.hypot(steerX, steerY) || 1;
         const desiredVx = (steerX / sLen) * effectiveSpeed;
         const desiredVy = (steerY / sLen) * effectiveSpeed;
 
-        if (compact) {
-          b.vx = glideVelocity(b.x, b.vx, desiredVx, b.r, vw - b.r, effectiveSpeed, b.edgeX, t, dt);
-          b.vy = glideVelocity(b.y, b.vy, desiredVy, topLimit + b.r, botLimit - b.r, effectiveSpeed, b.edgeY, t, dt);
-          b.x += b.vx * dt;
-          b.y += b.vy * dt;
-          continue;
-        }
-
-        const turnRate = Math.min(1, dt * 2.4);
-        b.vx += (desiredVx - b.vx) * turnRate;
-        b.vy += (desiredVy - b.vy) * turnRate;
-
-        const curSpd = Math.hypot(b.vx, b.vy);
-        if (curSpd > 0.001) {
-          b.vx = (b.vx / curSpd) * effectiveSpeed;
-          b.vy = (b.vy / curSpd) * effectiveSpeed;
-        }
-
+        b.vx = glideVelocity(b.x, b.vx, desiredVx, b.r, vw - b.r, effectiveSpeed, b.edgeX, t, dt);
+        b.vy = glideVelocity(b.y, b.vy, desiredVy, ringHeight + b.r, vh - b.r, effectiveSpeed, b.edgeY, t, dt);
         b.x += b.vx * dt;
         b.y += b.vy * dt;
-
-        // Gentle hard safety net only at extreme viewport borders
-        b.x = clamp(b.x, b.r + 6, vw - b.r - 6);
-
-        if (b.y < -b.r - 4) {
-          pickOpenRespawn(b);
-          const baseSpd = b.cruiseSpeed || 12;
-          b.vx = b.side * 3;
-          b.vy = -baseSpd * 3.2;
-        } else if (b.y > vh + b.r + 28) {
-          b.y = vh + b.r + 28;
-          b.vy = -Math.abs(b.vy);
-        }
       }
 
-      // On small screens a new arrival can land on a moving neighbour. Ease them
-      // apart without displacing a bubble being read or changing its flight path.
-      if (compact) {
-        const ease = 1 - Math.exp(-dt * 10);
-        for (let i = 0; i < renderNodes.length; i++) {
-          const a = renderNodes[i];
-          if (a.glassMorph < 0.6) continue;
-          for (let j = i + 1; j < renderNodes.length; j++) {
-            const b = renderNodes[j];
-            if (b.glassMorph < 0.6) continue;
-            const moveA = !a.hovered && a.state === "floating";
-            const moveB = !b.hovered && b.state === "floating";
-            if (!moveA && !moveB) continue;
-            const dx = a.x - b.x, dy = a.y - b.y;
-            const distance = Math.hypot(dx, dy);
-            const vertical = Math.abs(dy) / (distance || 1);
-            const ringGap = moveA && moveB ? 1 + 6 * vertical : 4 + 8 * vertical;
-            const overlap = a.r * a.scale + b.r * b.scale + ringGap - distance;
-            if (overlap <= 0) continue;
-            const push = ease * overlap;
-            const px = distance ? push * dx / distance : push;
-            const py = distance ? push * dy / distance : 0;
-            // Shift the neighbour with room to move instead of pinning one to a rim.
-            if (moveA && moveB) {
-              const roomA = Math.min(px < 0 ? a.x : vw - a.x, py < 0 ? a.y - ringHeight : vh - a.y) - a.r;
-              const roomB = Math.min(px < 0 ? vw - b.x : b.x, py < 0 ? vh - b.y : b.y - ringHeight) - b.r;
-              const share = 0.5 + 0.5 * (smoothstep(0, 10, roomA) - smoothstep(0, 10, roomB));
-              a.x += px * share;
-              a.y += py * share;
-              b.x -= px * (1 - share);
-              b.y -= py * (1 - share);
-            } else {
-              // A launch or return follows a fixed arc. Let its neighbour slide
-              // along the rim rather than pushing it repeatedly into the edge.
-              const free = moveA ? a : b;
-              const sign = moveA ? 1 : -1;
-              const roomX = (px * sign < 0 ? free.x : vw - free.x) - free.r;
-              const roomY = (py * sign < 0 ? free.y - ringHeight : vh - free.y) - free.r;
-              const fx = smoothstep(0, 10, roomX);
-              const fy = smoothstep(0, 10, roomY);
-              free.x += sign * px * fx * (2 - fy);
-              free.y += sign * py * fy * (2 - fx);
-            }
+      // 3. Ease neighbours apart without moving a hovered bubble or changing a flight path.
+      const ease = 1 - Math.exp(-dt * 10);
+      for (let i = 0; i < renderNodes.length; i++) {
+        const a = renderNodes[i];
+        if (a.glassMorph < 0.6) continue;
+        for (let j = i + 1; j < renderNodes.length; j++) {
+          const b = renderNodes[j];
+          if (b.glassMorph < 0.6) continue;
+          const moveA = !a.hovered && a.state === "floating";
+          const moveB = !b.hovered && b.state === "floating";
+          if (!moveA && !moveB) continue;
+          const dx = a.x - b.x, dy = a.y - b.y;
+          const distance = Math.hypot(dx, dy);
+          const vertical = Math.abs(dy) / (distance || 1);
+          const ringGap = moveA && moveB ? 1 + 6 * vertical : 4 + 8 * vertical;
+          const overlap = a.r * a.scale + b.r * b.scale + ringGap - distance;
+          if (overlap <= 0) continue;
+          const push = ease * overlap;
+          const px = distance ? push * dx / distance : push;
+          const py = distance ? push * dy / distance : 0;
+          // Shift the neighbour with room to move instead of pinning one to a rim.
+          if (moveA && moveB) {
+            const roomA = Math.min(px < 0 ? a.x : vw - a.x, py < 0 ? a.y - ringHeight : vh - a.y) - a.r;
+            const roomB = Math.min(px < 0 ? vw - b.x : b.x, py < 0 ? vh - b.y : b.y - ringHeight) - b.r;
+            const share = 0.5 + 0.5 * (smoothstep(0, 10, roomA) - smoothstep(0, 10, roomB));
+            a.x += px * share;
+            a.y += py * share;
+            b.x -= px * (1 - share);
+            b.y -= py * (1 - share);
+          } else {
+            // A launch or return follows a fixed arc. Let its neighbour slide
+            // along the rim rather than pushing it repeatedly into the edge.
+            const free = moveA ? a : b;
+            const sign = moveA ? 1 : -1;
+            const roomX = (px * sign < 0 ? free.x : vw - free.x) - free.r;
+            const roomY = (py * sign < 0 ? free.y - ringHeight : vh - free.y) - free.r;
+            const fx = smoothstep(0, 10, roomX);
+            const fy = smoothstep(0, 10, roomY);
+            free.x += sign * px * fx * (2 - fy);
+            free.y += sign * py * fy * (2 - fx);
           }
         }
       }
@@ -3812,7 +3704,7 @@
       for (let i = 0; i < renderNodes.length; i++) {
         const b = renderNodes[i];
         const sc = b.scale !== undefined ? b.scale : 1.0;
-        if (compact) {
+        if (compact || b.state === "floating") {
           const radius = b.r * sc;
           // Check after separation so a neighbour can also nudge a bubble into contact.
           const top = (b.r + ringHeight) * sc;
