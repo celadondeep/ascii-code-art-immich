@@ -843,7 +843,9 @@
     const OUTRO_SECONDS = 16.5;               // Kiek sekundžių prieš dainos pabaigą prasideda atgalinis išnykimas
     const WISHES_START_SECONDS = 7.5;         // Kada pradeda atsirasti bendri dvikalbiai palinkėjimai
     const GUEST_WISHES_START_SECONDS = 10.0;  // Rodyti dar prieš pakylant pirmiesiems burbulams.
-    const GUEST_WISH_GAP_SECONDS = 2.0;       // Pauzė tarp skirtingų autorių palinkėjimų.
+    const GUEST_WISH_GAP_SECONDS = 2.0;       // Mažiausia pauzė tarp skirtingų palinkėjimų.
+    const GUEST_WISH_LIMIT = 2;               // Įskaitant palinkėjimą grįžtant burbului.
+    const GUEST_REPEAT_DELAY = 30;            // To paties palinkėjimo nekartoti iškart.
     const BUBBLES_START_SECONDS = 18.0;       // Kada pradeda vienas po kito atsirasti žmonių burbulai
     const BUBBLE_STAGGER_SECONDS = 3.2;       // Kas kiek sekundžių nuo eglės pakyla sekantis burbulas
     const BUBBLE_RETURN_STAGGER = 1.4;        // Kas kiek sekundžių pabaigoje po vieną grįžta ant eglės
@@ -1306,8 +1308,8 @@
     let wishAvoidRect = null;
     let guestWishAvoidRect = null;
 
-    // Guest greetings cycle independently of the ten built-in wishes and the floating bubbles.
-    const shownGuestWishIds = new Set();
+    // Ordinary and farewell appearances share one per-song budget per wish ID.
+    const guestDisplays = new Map();
     let guestSlotActive = false;
     let guestNextShowT = GUEST_WISHES_START_SECONDS;
     let guestSlotIndex = -1;
@@ -1315,7 +1317,6 @@
     let guestSlotDur = GUEST_WISH_MIN_SECONDS;
     let guestLastPhase = "";
     let nextGuestId = null;
-    let lastGuestId = null;
     let guestCachedW = 320, guestCachedH = 100;
     let guestStartX = 0, guestStartY = 0, guestEndX = 0, guestEndY = 0;
     let guestCurX = 0, guestCurY = 0;
@@ -1898,24 +1899,36 @@
       }
     }
 
-    function pickNextGuestWish() {
-      // The server returns the oldest entries first. Include guests who have no
-      // visible bubble and finish each pass before starting the next one.
+    function guestEligibleAt(id) {
+      const shown = guestDisplays.get(id);
+      if (!shown) return 0;
+      if (shown.count >= GUEST_WISH_LIMIT) return Infinity;
+      return shown.time + GUEST_REPEAT_DELAY;
+    }
+
+    function recordGuestDisplay(id, time) {
+      const count = guestDisplays.get(id)?.count || 0;
+      guestDisplays.set(id, { count: count + 1, time });
+    }
+
+    function pickNextGuestWish(time) {
+      // Show everyone once before offering a second turn, newest first.
       const newestFirst = guestWishes.slice().reverse();
-      let guest = newestFirst.find(g => g.id === nextGuestId)
-        || newestFirst.find(g => !shownGuestWishIds.has(g.id));
+      const guest = newestFirst.find(g => g.id === nextGuestId && guestEligibleAt(g.id) <= time)
+        || newestFirst.find(g => !guestDisplays.has(g.id))
+        || newestFirst.find(g => guestEligibleAt(g.id) <= time);
       nextGuestId = null;
       if (!guest) {
-        shownGuestWishIds.clear();
-        guest = newestFirst.find(g => g.id !== lastGuestId) || newestFirst[0];
+        guestNextShowT = Math.min(...guestWishes.map(g => guestEligibleAt(g.id)));
+        return null;
       }
-      shownGuestWishIds.add(guest.id);
-      lastGuestId = guest.id;
+      recordGuestDisplay(guest.id, time);
       const ownerNode = bubbleNodes.find(b => b.spec.id === guest.id);
       return { lt: `„${guest.wish}“`, en: `— ${guest.name}`, ownerId: guest.id, ownerNode };
     }
 
     function queueGuestWish(id) {
+      if (guestEligibleAt(id) === Infinity) return;
       nextGuestId = id;
       if (!guestSlotActive) {
         guestNextShowT = Math.max(GUEST_WISHES_START_SECONDS, simT + GUEST_WISH_GAP_SECONDS);
@@ -1977,8 +1990,7 @@
 
       const hasGuests = Array.isArray(guestWishes) && guestWishes.length > 0;
       if (waitingForClick || !hasGuests || simT < GUEST_WISHES_START_SECONDS) {
-        shownGuestWishIds.clear();
-        lastGuestId = nextGuestId = null;
+        nextGuestId = null;
         guestSlotActive = false;
         guestNextShowT = GUEST_WISHES_START_SECONDS;
         guestWishAvoidRect = null;
@@ -2019,8 +2031,10 @@
             guestLastPhase = "hidden";
             guestWishBox.className = "fx-gentle phase-out";
           }
-          const gap = guestWishes.length > 1 || nextGuestId ? GUEST_WISH_GAP_SECONDS : 8;
-          guestNextShowT = simT + gap;
+          // Spread the available slots across the song instead of looping every few seconds.
+          const interval = (guestEnd - GUEST_WISHES_START_SECONDS) / (guestWishes.length * GUEST_WISH_LIMIT);
+          guestNextShowT = Math.max(simT + GUEST_WISH_GAP_SECONDS,
+            nextGuestId ? 0 : guestSlotStartT + interval);
           return;
         }
 
@@ -2045,7 +2059,8 @@
 
       // Idle breathing pause between people's wishes: wait until next scheduled slot
       if (simT >= guestNextShowT) {
-        const gWish = pickNextGuestWish();
+        const gWish = pickNextGuestWish(simT);
+        if (!gWish) return;
         guestSlotActive = true;
         guestSlotIndex = guestSlotIndex < 0 ? 0 : (guestSlotIndex + 1);
         guestSlotStartT = simT;
@@ -2091,7 +2106,7 @@
 
       const rem = totalDur - simT;
 
-      // Show FINAL_WISH + ALL people's greetings gallery once the bubbles & tree have vanished (rem <= 2.1s)!
+      // Fade in the closing greeting first. The static gallery belongs after playback.
       if (rem <= 2.1) {
         const hasGuestWall = Array.isArray(guestWishes) && guestWishes.length > 0;
         const finalRoute = { x: 50, y: hasGuestWall ? 14 : 48, dx: 0, dy: 0, align: "center" };
@@ -2099,11 +2114,11 @@
           setupNewWish("FINAL", FINAL_WISH, "fx-gentle", finalRoute, true, hasGuestWall);
           setWishClass("fx-gentle", "in", true, true, hasGuestWall);
           lastPhase = "in";
-          if (hasGuestWall) showFinaleGallery();
         } else if (rem <= 0.05 && lastPhase !== "hold") {
           setWishClass("fx-gentle", "hold", true, true, hasGuestWall);
           lastPhase = "hold";
         }
+        if (hasGuestWall && (showEnded || rem <= 0)) showFinaleGallery();
         applyWishTransform(0.5, smoothClock);
         return;
       }
@@ -2668,6 +2683,7 @@
     });
 
     function beginSongAndTree() {
+      guestDisplays.clear();
       delayActive = false;
       showEnded = false;
       lastWishKey = "";
@@ -3405,7 +3421,10 @@
             b.retStartY = b.y;
             if (!compact && !b.spec.isInvite && !b.farewellShown) {
               b.farewellShown = true;
-              spawnFarewellWish(b, worldT);
+              if (guestEligibleAt(b.spec.id) <= t) {
+                recordGuestDisplay(b.spec.id, t);
+                spawnFarewellWish(b, worldT);
+              }
             }
           }
         } else if (b.state === "waiting" || b.state === "launching") {
@@ -3578,22 +3597,27 @@
           if (thw === 0) b.side = b.x < cx ? -1 : 1;
         }
 
-        // 2a. Smooth avoidance steering away from other floating ornaments
+        // 2a. Slide past approaching neighbours, keeping the existing passing side.
         for (let j = 0; j < floatingNodes.length; j++) {
           if (i === j) continue;
           const o = floatingNodes[j];
-          const dx = b.x - o.x;
-          const dy = b.y - o.y;
+          const dx = b.x - o.x, dy = b.y - o.y;
           const dist = Math.hypot(dx, dy) || 1;
-          const comfort = b.r + o.r + personalSpace;
-          const minSafe = b.r + o.r + bubbleGap;
-          if (dist < comfort) {
-            const w = dist < minSafe
-              ? 3.2 + (minSafe - dist) / Math.max(10, minSafe) * 2.5
-              : Math.pow(1.0 - dist / comfort, 1.4) * 2.6;
-            steerX += (dx / dist) * w * 1.3;
-            steerY += (dy / dist) * w * 0.9;
-          }
+          const gap = dist - b.r - o.r;
+          const reach = compact ? 24 : 46;
+          if (gap >= reach) continue;
+
+          const nx = dx / dist, ny = dy / dist;
+          const vx = b.vx - o.vx, vy = b.vy - o.vy;
+          const closing = -(vx * nx + vy * ny);
+          const tangent = vy * nx - vx * ny;
+          // A head-on pair uses the same rotation, so they turn to opposite sides.
+          const side = tangent < -0.1 ? -1 : 1;
+          const slide = side * (1 - smoothstep(0, reach, gap))
+            * smoothstep(0, effectiveSpeed, closing);
+          const repel = (compact ? 0.55 : 1.4) * (1 - smoothstep(-3, reach * 0.5, gap));
+          steerX += nx * repel - ny * slide;
+          steerY += ny * repel + nx * slide;
         }
 
         // 2b. Smooth avoidance steering away from the Christmas tree cone & star
@@ -3713,7 +3737,8 @@
             if (!moveA && !moveB) continue;
             const dx = a.x - b.x, dy = a.y - b.y;
             const distance = Math.hypot(dx, dy);
-            const ringGap = 4 + 8 * Math.abs(dy) / (distance || 1);
+            const vertical = Math.abs(dy) / (distance || 1);
+            const ringGap = moveA && moveB ? 1 + 6 * vertical : 4 + 8 * vertical;
             const overlap = a.r * a.scale + b.r * b.scale + ringGap - distance;
             if (overlap <= 0) continue;
             const push = ease * overlap;
@@ -3923,6 +3948,7 @@
         e.preventDefault();
         igniteShow();
       } else if (e.key === "0" || e.key === "Backspace") {
+        guestDisplays.clear();
         showEnded = false;
         lastWishKey = "";
         simT = 0.0;
