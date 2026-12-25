@@ -1307,6 +1307,33 @@
     // Live screen-space bounds of BOTH active wish channels so bubbles & both texts never collide!
     let wishAvoidRect = null;
     let guestWishAvoidRect = null;
+    let wishTextBounds, guestTextBounds;
+
+    // Measure the actual lines once per caption or resize. The empty sides of
+    // the gradient background are open to bubbles, even for very short wishes.
+    function measureWishText(box, first, last) {
+      const frame = box.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(first);
+      const a = range.getBoundingClientRect();
+      range.selectNodeContents(last);
+      const b = range.getBoundingClientRect();
+      const cx = frame.left + frame.width / 2;
+      // Use layout heights so the fade-in translation doesn't move the boundary.
+      return {
+        left: Math.min(a.left, b.left, cx - 18) - cx - 3,
+        right: Math.max(a.right, b.right, cx + 18) - cx + 3,
+        top: first.offsetTop - frame.height / 2 - 2,
+        bottom: last.offsetTop + last.offsetHeight - frame.height / 2 + (compact ? 8 : 12)
+      };
+    }
+
+    function bubbleTextRect(bounds, x, y) {
+      return {
+        left: x + bounds.left, right: x + bounds.right,
+        top: y + bounds.top, bottom: y + bounds.bottom
+      };
+    }
 
     // Ordinary and farewell appearances share one per-song budget per wish ID.
     const guestDisplays = new Map();
@@ -1565,6 +1592,7 @@
       cachedWishW = wishBox.offsetWidth || 360;
       cachedWishH = wishBox.offsetHeight || 110;
       wishBox.style.textAlign = compact ? "center" : route.align;
+      wishTextBounds = measureWishText(wishBox, wishLtEl, wishEnEl);
       finaleWishesEl.style.top = "";
       if (compact) {
         const pos = compactWishCenter(cachedWishW, cachedWishH, false);
@@ -1953,6 +1981,7 @@
       guestCachedW = guestWishBox.offsetWidth || 320;
       guestCachedH = guestWishBox.offsetHeight || 100;
       guestWishBox.style.textAlign = compact ? "center" : route.align;
+      guestTextBounds = measureWishText(guestWishBox, guestWishLtEl, guestWishEnEl);
       if (compact) {
         const pos = compactWishCenter(guestCachedW, guestCachedH, true);
         guestStartX = guestEndX = pos.x;
@@ -3242,8 +3271,12 @@
       const topLimit = compact ? ringHeight : safe.top + 19;
       const botLimit = compact ? vh : vh - safe.bottom - 5;
       const activeWishRects = [];
-      if (wishAvoidRect && (compact || lastPhase === "in" || lastPhase === "hold")) activeWishRects.push(wishAvoidRect);
-      if (guestWishAvoidRect && (compact || guestLastPhase === "in" || guestLastPhase === "hold")) activeWishRects.push(guestWishAvoidRect);
+      if (wishAvoidRect && (compact || lastPhase === "in" || lastPhase === "hold")) {
+        activeWishRects.push(bubbleTextRect(wishTextBounds, wishCurX, wishCurY));
+      }
+      if (guestWishAvoidRect && (compact || guestLastPhase === "in" || guestLastPhase === "hold")) {
+        activeWishRects.push(bubbleTextRect(guestTextBounds, guestCurX, guestCurY));
+      }
       // After rotation the captions move from top/bottom to left/right or back.
       // Use their newly measured bounds before drawing the first rotated frame.
       if (repositionAfterTurn) {
@@ -3337,14 +3370,14 @@
                   const aw = activeWishRects[wr];
                   for (let p = 0; p < pts.length; p++) {
                     const [px, py, weight] = pts[p];
-                    const pad = compact ? 6 : 42;
+                    const pad = compact ? 5 : 14;
                     const clx = clamp(px, aw.left - pad, aw.right + pad);
                     const cly = clamp(py, aw.top - pad, aw.bottom + pad);
                     const d = Math.hypot(px - clx, py - cly);
                     if (d < b.r) {
                       score += (2200 + (b.r - d) * 35) * weight;
-                    } else if (!compact && d < b.r + 65) {
-                      score += (b.r + 65 - d) * 6 * weight;
+                    } else if (!compact && d < b.r + 24) {
+                      score += (b.r + 24 - d) * 6 * weight;
                     }
                   }
                 }
@@ -3562,7 +3595,7 @@
 
       // 2. Steer around the tree, other ornaments and active greetings.
       const treeAvoidMargin = compact ? 16 : 48;
-      const wishAvoidMargin = compact ? 12 : 46;
+      const wishAvoidMargin = compact ? 9 : 20;
 
       for (let i = 0; i < floatingNodes.length; i++) {
         const b = floatingNodes[i];
@@ -3646,7 +3679,7 @@
           const senseWish = b.r + wishAvoidMargin;
           if (dist < senseWish) {
             if (compact && !sideways) {
-              // Full-width captions must be passed vertically, never towards a side wall.
+              // Steer away from the top or bottom caption without pushing towards a side wall.
               steerY += (wRect.top < vh / 2 ? 1 : -1) * 4 * clamp((senseWish - dist) / wishAvoidMargin, 0, 1);
             } else if (dist < 0.001) {
               const dL = b.x - wRect.left;
@@ -3666,6 +3699,12 @@
                 : Math.pow(1.0 - (dist - b.r) / wishAvoidMargin, 1.3) * 2.8;
               steerX += (dx / dist) * w;
               steerY += (dy / dist) * w;
+              // Give a rising desktop bubble a way around a head-on encounter.
+              // Its constant speed would otherwise carry it straight through.
+              if (!compact && dy > 0) {
+                const side = b.x < (wRect.left + wRect.right) / 2 ? -1 : 1;
+                steerX += side * (dy / dist) * w;
+              }
             }
           }
         }
