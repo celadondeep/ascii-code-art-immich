@@ -616,20 +616,6 @@
     #bubble-modal-backdrop.open .glass-card {
       transform: scale(1) translateY(0);
     }
-    .card-close {
-      position: absolute;
-      top: 14px;
-      right: 16px;
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(255, 255, 255, 0.06);
-      color: #d8e4ff;
-      font-size: 16px;
-      cursor: pointer;
-    }
-    .card-close:hover { background: rgba(255, 255, 255, 0.16); }
     .card-title {
       font-family: Georgia, serif;
       font-size: 20px;
@@ -766,9 +752,8 @@
                  max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
       }
       .glass-card { max-height: 100%; overflow-y: auto; padding: 18px 16px; }
-      .card-title { font-size: 17px; padding-right: 36px; }
+      .card-title { font-size: 17px; }
       .card-subtitle { margin: 8px 0 14px; line-height: 1.35; }
-      .card-close { top: 6px; right: 6px; width: 44px; height: 44px; }
       .card-actions { flex-wrap: wrap-reverse; gap: 6px; }
       .card-actions .btn { flex: auto; min-height: 44px; padding: 8px; font-size: 12px; }
       .field-input, .field-textarea { margin-bottom: 10px; }
@@ -819,16 +804,15 @@
     <div id="finale-grid" class="finale-grid"></div>
   </div>
 
-  <div id="bubble-modal-backdrop" role="dialog" aria-modal="true">
+  <div id="bubble-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="write-card-title">
     <div id="bubble-write-card" class="glass-card" style="display:none">
-      <button id="btn-close-write" class="card-close" title="Uždaryti">×</button>
-      <div id="write-card-title" class="card-title">✦ Palik kalėdinį burbulą</div>
-      <div id="write-card-subtitle" class="card-subtitle">Leave your name & wish · tavo burbulas pakils prie eglutės</div>
+      <div id="write-card-title" class="card-title">✦ Palik šventinį palinkėjimą</div>
+      <div id="write-card-subtitle" class="card-subtitle">Leave your name &amp; wish</div>
       <form id="wish-form">
         <label class="field-label" for="input-name">Vardas / Name</label>
-        <input id="input-name" class="field-input" type="text" maxlength="32" placeholder="Pvz., Jonas / Rasa" required />
+        <input id="input-name" class="field-input" type="text" maxlength="32" required />
         <label class="field-label" for="input-wish">Palinkėjimas / Wish</label>
-        <textarea id="input-wish" class="field-textarea" maxlength="180" placeholder="Parašyk šiltą palinkėjimą artimiesiems ir draugams..." required></textarea>
+        <textarea id="input-wish" class="field-textarea" maxlength="180" required></textarea>
         <div class="card-actions">
           <button type="button" id="btn-cancel-write" class="btn">Atšaukti</button>
           <button id="btn-submit-wish" type="submit" class="btn btn-primary ready">✦ Paleisti burbulą</button>
@@ -2813,6 +2797,11 @@
     const writeCardTitle = document.getElementById("write-card-title");
     const writeCardSubtitle = document.getElementById("write-card-subtitle");
     const submitWishBtn = document.getElementById("btn-submit-wish");
+    const newWishLabels = {
+      title: writeCardTitle.textContent,
+      subtitle: writeCardSubtitle.textContent,
+      submit: submitWishBtn.textContent
+    };
     const wishForm = document.getElementById("wish-form");
     const inputName = document.getElementById("input-name");
     const inputWish = document.getElementById("input-wish");
@@ -3004,9 +2993,9 @@
         inputName.value = editingBubbleNode.spec.name || "";
         inputWish.value = editingBubbleNode.spec.wish || "";
       } else {
-        writeCardTitle.textContent = "✦ Palik kalėdinį burbulą";
-        writeCardSubtitle.textContent = "Leave your name & wish · tavo burbulas pakils prie eglutės";
-        submitWishBtn.textContent = "✦ Paleisti burbulą";
+        writeCardTitle.textContent = newWishLabels.title;
+        writeCardSubtitle.textContent = newWishLabels.subtitle;
+        submitWishBtn.textContent = newWishLabels.submit;
         inputName.value = "";
         inputWish.value = "";
       }
@@ -3034,7 +3023,6 @@
       return modalBackdrop.classList.contains("open");
     }
 
-    document.getElementById("btn-close-write").addEventListener("click", closeBubbleModal);
     document.getElementById("btn-cancel-write").addEventListener("click", closeBubbleModal);
     modalBackdrop.addEventListener("click", (e) => {
       if (e.target === modalBackdrop) closeBubbleModal();
