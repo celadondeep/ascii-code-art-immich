@@ -318,7 +318,7 @@ export default {
           },
         });
       }
-      const assetReq = new Request(new URL("/index.html", url.origin), request);
+      const assetReq = new Request(new URL("/", url.origin), { method: "GET", headers: request.headers });
       const assetRes = await env.ASSETS.fetch(assetReq);
       if (!assetRes.ok) return assetRes;
       let html = await assetRes.text();
