@@ -837,7 +837,8 @@
     const IGNITE_DELAY_SECONDS = 5.0;         // Pauzė (s) paspaudus „Įžiebti eglutę“ iki dainos ir eglės renderio pradžios
     const ROTATION_SECONDS = 18.0;            // 1 pilnas ramus eglės apsisukimas (s)
     const SNOW_DRIFT_SECONDS = 22;           // Lėtesnis sniegas nekeičia eglutės sukimosi.
-    const BUBBLE_MOTION_RATE = 0.72;         // Skrydžio tempas nepriklauso nuo palinkėjimų eilės.
+    const BUBBLE_MOTION_RATE = 0.72;         // Kilimo, grįžimo ir siūbavimo tempas.
+    const BUBBLE_FLOAT_RATE = 0.48;          // Tik laisvai plūduriuojančių burbulų greitis.
     const FALLBACK_SHOW_SECONDS = 120.0;      // Trukmė, jei dar neįdėtas MP3 (su MP3 automatiškai ima tikrą dainos ilgį!)
     const OUTRO_SECONDS = 16.5;               // Kiek sekundžių prieš dainos pabaigą prasideda atgalinis išnykimas
     const WISHES_START_SECONDS = 7.5;         // Kada pradeda atsirasti bendri dvikalbiai palinkėjimai
@@ -3068,7 +3069,7 @@
       const homeU = 0.10 + (((idx * 0.6180339887) + 0.11) % 1.0) * 0.72;
       const homeBranchFrac = 0.25 + ((idx % 4) * 0.17);
       // Varied individual cruise speeds (golden-ratio spread) so bubbles NEVER drift in synchronized waves!
-      const cruiseSpd = (8.5 + (((idx * 0.6180339887) + 0.27) % 1.0) * 9.0) * BUBBLE_MOTION_RATE;
+      const cruiseSpd = (8.5 + (((idx * 0.6180339887) + 0.27) % 1.0) * 9.0) * BUBBLE_FLOAT_RATE;
 
       const node = {
         el,
