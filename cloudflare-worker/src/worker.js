@@ -19,7 +19,7 @@ function escapeHtmlAttr(str) {
 
 function buildPreviewHtml(pageUrl) {
   const safeUrl = escapeHtmlAttr(pageUrl);
-  const imgUrl = "https://kaledos.pcblit.lt/og-card.jpg?v=3";
+  const imgUrl = "https://kaledos.pcblit.lt/og-card.jpg?v=4";
   return `<!doctype html>
 <html lang="lt" prefix="og: https://ogp.me/ns#">
 <head>
