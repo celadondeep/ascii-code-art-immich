@@ -19,19 +19,19 @@ function escapeHtmlAttr(str) {
 
 function buildPreviewHtml(pageUrl) {
   const safeUrl = escapeHtmlAttr(pageUrl);
-  const imgUrl = "https://kaledos.pcblit.lt/og-card.jpg?v=2";
+  const imgUrl = "https://kaledos.pcblit.lt/og-card.jpg?v=3";
   return `<!doctype html>
 <html lang="lt" prefix="og: https://ogp.me/ns#">
 <head>
   <meta charset="utf-8" />
   <title>Su šventėm! 🎁</title>
-  <meta name="description" content="Atverk šventinę staigmeną ir palik savo palinkėjimą ✨" />
+  <meta name="description" content="Nuoširdūs linkėjimai gražiausių švenčių proga ✨" />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="lt_LT" />
   <meta property="og:url" content="${safeUrl}" />
   <meta property="og:site_name" content="Su šventėm!" />
   <meta property="og:title" content="Su šventėm! 🎁" />
-  <meta property="og:description" content="Atverk šventinę staigmeną ir palik savo palinkėjimą ✨" />
+  <meta property="og:description" content="Nuoširdūs linkėjimai gražiausių švenčių proga ✨" />
   <meta property="og:image" content="${imgUrl}" />
   <meta property="og:image:url" content="${imgUrl}" />
   <meta property="og:image:secure_url" content="${imgUrl}" />
@@ -41,10 +41,10 @@ function buildPreviewHtml(pageUrl) {
   <meta property="og:image:alt" content="Su šventėm!" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Su šventėm! 🎁" />
-  <meta name="twitter:description" content="Atverk šventinę staigmeną ir palik savo palinkėjimą ✨" />
+  <meta name="twitter:description" content="Nuoširdūs linkėjimai gražiausių švenčių proga ✨" />
   <meta name="twitter:image" content="${imgUrl}" />
 </head>
-<body><h1>Su šventėm!</h1><p>Atverk šventinę staigmeną ir palik savo palinkėjimą.</p></body>
+<body><h1>Su šventėm!</h1><p>Nuoširdūs linkėjimai gražiausių švenčių proga.</p></body>
 </html>`;
 }
 
